@@ -36,7 +36,7 @@ export function TotpSetupForm({ secret }: { secret: string }) {
         onChange={(event) => setToken(event.target.value.replace(/\D/g, ""))}
         required
         autoComplete="one-time-code"
-        className="h-12 w-full rounded-lg border bg-background px-4 text-center font-mono text-xl tracking-[0.45em] outline-none focus:ring-2 focus:ring-ring"
+        className="field-control h-12 w-full px-4 text-center font-mono text-xl tracking-[0.45em] outline-none"
         placeholder="000000"
       />
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}

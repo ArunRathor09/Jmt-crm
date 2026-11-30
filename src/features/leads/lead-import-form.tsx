@@ -66,7 +66,7 @@ export function LeadImportForm({
               <select
                 name="defaultPackageId"
                 defaultValue=""
-                className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                className="field-control h-10 w-full px-3 text-sm outline-none"
               >
                 <option value="">No default package</option>
                 {packages.map((item) => (

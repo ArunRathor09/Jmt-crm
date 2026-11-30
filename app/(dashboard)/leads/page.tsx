@@ -622,7 +622,7 @@ async function LeadsContent({
                   defaultValue={search}
                   placeholder="Name, phone or email"
                   aria-label="Search leads"
-                  className="h-10 w-full rounded-lg border border-input bg-card px-3 pl-9 text-sm outline-none transition placeholder:text-muted-foreground/75 hover:border-primary/35 focus:border-primary focus:ring-2 focus:ring-ring"
+                  className="field-control h-10 w-full px-3 pl-9 text-sm outline-none"
                 />
               </div>
               <LeadDateFilter
@@ -634,7 +634,7 @@ async function LeadsContent({
                 name="packageId"
                 defaultValue={selectedPackageId}
                 aria-label="Filter by package"
-                className="h-10 w-[150px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-control h-10 w-[150px] shrink-0 px-3 text-sm outline-none"
               >
                 <option value="">All packages</option>
                 {packageOptions.map((item) => (
@@ -646,7 +646,7 @@ async function LeadsContent({
               <select
                 name="category"
                 defaultValue={selectedCategory ?? ""}
-                className="h-10 w-[135px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-control h-10 w-[135px] shrink-0 px-3 text-sm outline-none"
                 aria-label="Lead category"
               >
                 <option value="">All categories</option>
@@ -657,7 +657,7 @@ async function LeadsContent({
               <select
                 name="status"
                 defaultValue={selectedStatus ?? ""}
-                className="h-10 w-[140px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-control h-10 w-[140px] shrink-0 px-3 text-sm outline-none"
                 aria-label="Pipeline stage"
               >
                 <option value="">All stages</option>
@@ -670,7 +670,7 @@ async function LeadsContent({
               <select
                 name="priority"
                 defaultValue={selectedPriority ?? ""}
-                className="h-10 w-[125px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-control h-10 w-[125px] shrink-0 px-3 text-sm outline-none"
                 aria-label="Lead priority"
               >
                 <option value="">All priorities</option>
@@ -683,7 +683,7 @@ async function LeadsContent({
               <select
                 name="assignee"
                 defaultValue={selectedAssignee}
-                className="h-10 w-[155px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-control h-10 w-[155px] shrink-0 px-3 text-sm outline-none"
                 aria-label="User Assigned"
               >
                 <option value="">All owners</option>
@@ -697,7 +697,7 @@ async function LeadsContent({
               <select
                 name="queryStatus"
                 defaultValue={selectedQueryStatus ?? ""}
-                className="h-10 w-[140px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-control h-10 w-[140px] shrink-0 px-3 text-sm outline-none"
                 aria-label="Query status"
               >
                 <option value="">All queries</option>

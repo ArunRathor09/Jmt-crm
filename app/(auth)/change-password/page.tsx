@@ -65,7 +65,7 @@ export default function ChangePasswordPage() {
                 type="password"
                 autoComplete={name === "currentPassword" ? "current-password" : "new-password"}
                 required
-                className="h-11 w-full rounded-lg border bg-background px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                className="field-control h-11 w-full px-3.5 text-sm outline-none"
               />
             </div>
           ))}

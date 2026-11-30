@@ -6,7 +6,7 @@ import { createPackageAction, type PackageActionState } from "./actions";
 
 const initialState: PackageActionState = { error: null, success: false };
 const fieldClassName =
-  "h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-ring";
+  "field-control h-11 w-full px-3 text-sm font-normal outline-none";
 
 export function PackageCreateForm() {
   const [state, formAction, pending] = useActionState(createPackageAction, initialState);
@@ -101,7 +101,7 @@ export function PackageCreateForm() {
               name="description"
               rows={4}
               maxLength={5000}
-              className="w-full resize-y rounded-lg border bg-background px-3 py-2.5 text-sm font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+              className="field-control w-full resize-y px-3 py-2.5 text-sm font-normal outline-none"
               placeholder="Share highlights, inclusions, and what makes this trip special."
             />
             <span className="text-xs font-normal text-muted-foreground">

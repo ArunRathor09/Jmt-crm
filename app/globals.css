@@ -2,32 +2,32 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.975 0.008 250);
+  --background: oklch(0.982 0.006 78);
   --foreground: oklch(0.22 0.03 255);
-  --card: oklch(1 0 0);
+  --card: oklch(0.998 0.002 80);
   --card-foreground: oklch(0.22 0.03 255);
-  --popover: oklch(1 0 0);
+  --popover: oklch(0.998 0.002 80);
   --popover-foreground: oklch(0.22 0.03 255);
-  --primary: oklch(0.49 0.19 258);
+  --primary: oklch(0.37 0.105 251);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.94 0.025 255);
+  --secondary: oklch(0.95 0.018 78);
   --secondary-foreground: oklch(0.28 0.04 255);
-  --muted: oklch(0.95 0.012 255);
+  --muted: oklch(0.958 0.01 78);
   --muted-foreground: oklch(0.49 0.03 255);
-  --accent: oklch(0.94 0.04 258);
-  --accent-foreground: oklch(0.38 0.14 258);
+  --accent: oklch(0.95 0.045 78);
+  --accent-foreground: oklch(0.38 0.08 55);
   --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.9 0.015 255);
-  --input: oklch(0.89 0.015 255);
-  --ring: oklch(0.62 0.16 258);
-  --sidebar: oklch(0.2 0.035 258);
+  --border: oklch(0.91 0.012 78);
+  --input: oklch(0.88 0.016 78);
+  --ring: oklch(0.55 0.12 251);
+  --sidebar: oklch(0.19 0.045 250);
   --sidebar-foreground: oklch(0.94 0.012 250);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.29 0.055 258);
+  --sidebar-primary: oklch(0.76 0.13 76);
+  --sidebar-primary-foreground: oklch(0.2 0.04 250);
+  --sidebar-accent: oklch(0.28 0.055 250);
   --sidebar-accent-foreground: oklch(0.98 0.005 250);
-  --sidebar-border: oklch(0.3 0.04 258);
-  --sidebar-ring: oklch(0.68 0.15 258);
+  --sidebar-border: oklch(0.3 0.04 250);
+  --sidebar-ring: oklch(0.68 0.12 76);
 }
 
 @theme inline {
@@ -67,36 +67,44 @@
   --card-foreground: oklch(0.96 0.008 250);
   --popover: oklch(0.18 0.025 255);
   --popover-foreground: oklch(0.96 0.008 250);
-  --primary: oklch(0.72 0.14 258);
+  --primary: oklch(0.74 0.12 250);
   --primary-foreground: oklch(0.15 0.025 255);
   --secondary: oklch(0.24 0.025 255);
   --secondary-foreground: oklch(0.94 0.008 250);
   --muted: oklch(0.22 0.025 255);
   --muted-foreground: oklch(0.72 0.018 250);
-  --accent: oklch(0.27 0.055 258);
-  --accent-foreground: oklch(0.96 0.008 250);
+  --accent: oklch(0.28 0.045 75);
+  --accent-foreground: oklch(0.94 0.02 78);
   --destructive: oklch(0.68 0.18 27);
   --border: oklch(0.28 0.025 255);
   --input: oklch(0.28 0.025 255);
-  --ring: oklch(0.68 0.16 258);
-  --sidebar: oklch(0.12 0.025 258);
+  --ring: oklch(0.69 0.12 250);
+  --sidebar: oklch(0.12 0.025 250);
   --sidebar-foreground: oklch(0.92 0.008 250);
-  --sidebar-accent: oklch(0.23 0.04 258);
+  --sidebar-primary: oklch(0.76 0.13 76);
+  --sidebar-primary-foreground: oklch(0.2 0.04 250);
+  --sidebar-accent: oklch(0.23 0.04 250);
   --sidebar-accent-foreground: oklch(0.96 0.008 250);
   --sidebar-border: var(--border);
+  --sidebar-ring: oklch(0.68 0.12 76);
 }
 
 body {
   min-height: 100vh;
-  background: var(--background);
+  background:
+    radial-gradient(
+      ellipse at 12% 0%,
+      color-mix(in oklch, var(--primary) 4%, transparent),
+      transparent 36rem
+    ),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Keep dashboard pages aligned while allowing their content to use wide screens. */
 .workspace-page {
   width: 100%;
-  max-width: 1900px;
+  max-width: 1720px;
   margin-inline: auto;
 }
 
@@ -112,6 +120,38 @@ body {
 
 .scrollbar-hidden::-webkit-scrollbar {
   display: none;
+}
+
+@layer components {
+  .field-control {
+    border: 1px solid var(--input);
+    border-radius: 0.75rem;
+    background-color: var(--card);
+    color: var(--foreground);
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .field-control::placeholder {
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
+  }
+
+  .field-control:hover:not(:disabled) {
+    border-color: color-mix(in oklch, var(--primary) 38%, var(--input));
+  }
+
+  .field-control:focus-visible {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 24%, transparent);
+  }
+
+  .field-control:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 * {

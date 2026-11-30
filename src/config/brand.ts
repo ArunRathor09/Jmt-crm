@@ -2,8 +2,7 @@ export const brand = {
   name: "JMT",
   logo: {
     light: "/assets/logo.svg",
-    dark: "/assets/logo-dark.svg",
+    dark: "/assets/logo.svg",
   },
-  themeNotes:
-    "Placeholder theme until /public/assets/logo.svg is supplied. Derive and replace these tokens from the final logo.",
+  themeNotes: "The interface uses the JMT navy and amber brand palette.",
 } as const;

@@ -75,7 +75,7 @@ export default function LoginPage() {
                 name="identifier"
                 autoComplete="username"
                 required
-                className="h-11 w-full rounded-xl border bg-background px-3.5 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring"
+                className="field-control h-11 w-full px-3.5 text-sm outline-none"
                 placeholder="Enter your email or username"
               />
             </div>
@@ -93,7 +93,7 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
-                  className="h-11 w-full rounded-xl border bg-background px-3.5 pr-11 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring"
+                  className="field-control h-11 w-full px-3.5 pr-11 text-sm outline-none"
                   placeholder="Enter your password"
                 />
                 <button

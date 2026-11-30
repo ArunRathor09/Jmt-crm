@@ -166,7 +166,7 @@ export function LeadEditDialog({
                         id={`edit-category-${leadId}`}
                         name="category"
                         defaultValue={category ?? ""}
-                        className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+                        className="field-control h-10 min-w-0 flex-1 px-3 text-sm outline-none"
                       >
                         <option value="">Not set</option>
                         <option value="TICKET">Ticket</option>
@@ -199,7 +199,7 @@ export function LeadEditDialog({
                         id={`edit-stage-${leadId}`}
                         name="status"
                         defaultValue={status}
-                        className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+                        className="field-control h-10 min-w-0 flex-1 px-3 text-sm outline-none"
                       >
                         {leadStages.map((stage) => (
                           <option key={stage} value={stage}>
@@ -233,7 +233,7 @@ export function LeadEditDialog({
                         id={`edit-assignee-${leadId}`}
                         name="assignedTo"
                         defaultValue={assignedTo ?? ""}
-                        className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+                        className="field-control h-10 min-w-0 flex-1 px-3 text-sm outline-none"
                       >
                         <option value="">Unassigned</option>
                         {inactiveAssignee && (

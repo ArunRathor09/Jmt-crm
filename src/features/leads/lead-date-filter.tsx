@@ -36,7 +36,7 @@ export function LeadDateFilter({
             setRange(value);
           }
         }}
-        className="h-10 w-[145px] shrink-0 rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="field-control h-10 w-[145px] shrink-0 px-3 text-sm outline-none"
         aria-label="Filter leads by date"
       >
         <option value="">All dates</option>
@@ -48,7 +48,7 @@ export function LeadDateFilter({
       </select>
       {range === "custom" && (
         <div className="flex w-full min-w-[240px] max-w-[280px] flex-[1_1_280px] items-center gap-2">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-lg border bg-background px-2 text-xs font-medium text-muted-foreground shadow-sm">
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border bg-background px-2 text-xs font-medium text-muted-foreground shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-ring">
             From
             <input
               type="date"
@@ -60,7 +60,7 @@ export function LeadDateFilter({
               className="w-full min-w-0 bg-transparent text-sm text-foreground focus-visible:outline-none"
             />
           </label>
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-lg border bg-background px-2 text-xs font-medium text-muted-foreground shadow-sm">
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border bg-background px-2 text-xs font-medium text-muted-foreground shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-ring">
             To
             <input
               type="date"

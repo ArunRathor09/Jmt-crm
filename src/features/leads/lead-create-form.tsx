@@ -18,7 +18,7 @@ type Status = (typeof leadStatusValues)[number];
 
 const initialState: LeadActionState = { error: null, success: false };
 const fieldClassName =
-  "h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-ring";
+  "field-control h-11 w-full px-3 text-sm font-normal outline-none";
 const statuses: { value: Status; label: string }[] = [
   { value: "NEW", label: "New" },
   { value: "CONTACTED", label: "Contacted" },
@@ -295,7 +295,7 @@ export function LeadCreateForm({
                 name="description"
                 rows={3}
                 maxLength={5000}
-                className="w-full rounded-lg border bg-background px-3 py-2 text-sm font-normal outline-none focus:ring-2 focus:ring-ring"
+                className="field-control w-full resize-y px-3 py-2 text-sm font-normal outline-none"
               />
             </label>
           </div>
