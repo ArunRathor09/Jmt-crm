@@ -83,10 +83,15 @@ function cellAt(values: Record<string, string>, ...headers: string[]) {
 }
 
 function normalizePhone(value: string) {
-  const trimmed = value.trim();
+  const trimmed = value.trim().replace(/^[a-z]+\s*:\s*/i, "");
   const explicitInternational = trimmed.startsWith("+") || trimmed.startsWith("00");
   let digits = trimmed.replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("91") && digits.length === 13 && digits[2] === "0") {
+    digits = `${digits.slice(0, 2)}${digits.slice(3)}`;
+  } else if (digits.startsWith("971") && digits.length === 13 && digits[3] === "0") {
+    digits = `${digits.slice(0, 3)}${digits.slice(4)}`;
+  }
 
   if (!digits) {
     return {
@@ -241,6 +246,7 @@ function parseRow(values: Record<string, string>, sheetName: string) {
   const sourceData = {
     ...normalizedPayload,
     integration_source: integrationSource,
+    source_tabs: sheetName,
     raw_payload: rawPayload,
   };
   const parsed = sheetLeadSchema.safeParse({
@@ -273,6 +279,32 @@ function parseRow(values: Record<string, string>, sheetName: string) {
   };
 }
 
+function mergeSourceData(
+  existing: Record<string, string> | null,
+  incoming: Record<string, string>,
+  sheetName: string,
+) {
+  const tabs = new Set(
+    (existing?.source_tabs ?? "")
+      .split("|")
+      .map((tab) => tab.trim())
+      .filter(Boolean),
+  );
+  if (tabs.size === 0 && existing?.integration_source === "Meta Ads - Dubai") {
+    tabs.add("Dubai form 29/10/");
+  }
+  tabs.add(sheetName);
+  const sourceTabs = [...tabs].sort();
+  return {
+    ...existing,
+    ...incoming,
+    source_tabs: sourceTabs.join(" | "),
+    integration_source: sourceTabs
+      .map((tab) => (tab === "Dubai form 29/10/" ? "Meta Ads - Dubai" : `Meta Ads - ${tab}`))
+      .join(" | "),
+  };
+}
+
 async function findByExternalKeys(keys: string[]) {
   if (keys.length === 0) return undefined;
   for (const externalKey of keys) {
@@ -301,6 +333,8 @@ async function findByPhone(phone: string) {
   const candidates = [digits];
   if (digits.startsWith("91") && digits.length === 12) {
     candidates.push(digits.slice(2));
+  } else if (digits.startsWith("971") && digits.length === 12) {
+    candidates.push(digits.slice(3));
   }
   const numericPhone = sql<string>`regexp_replace(${leads.phone}, '[^0-9]', '', 'g')`;
   const matches = await db
@@ -319,7 +353,12 @@ async function findByPhone(phone: string) {
   return matches[0];
 }
 
-async function attachExternalKeys(leadId: string, keys: string[], payloadHash: string) {
+async function attachExternalKeys(
+  leadId: string,
+  keys: string[],
+  payloadHash: string,
+  preferLeadIdOnConflict = false,
+) {
   for (const externalKey of keys) {
     const [createdReference] = await db
       .insert(leadExternalReferences)
@@ -353,7 +392,14 @@ async function attachExternalKeys(leadId: string, keys: string[], payloadHash: s
         .where(eq(leadExternalReferences.id, existingReference.id));
       continue;
     }
-    if (existingReference.deletedAt === null) return existingReference.leadId;
+    if (existingReference.deletedAt === null) {
+      if (!preferLeadIdOnConflict) return existingReference.leadId;
+      await db
+        .update(leadExternalReferences)
+        .set({ leadId, payloadHash, updatedAt: new Date() })
+        .where(eq(leadExternalReferences.id, existingReference.id));
+      continue;
+    }
 
     await db
       .update(leadExternalReferences)
@@ -368,6 +414,7 @@ async function updateLead(
   lead: ReturnType<typeof parseRow>["lead"],
   preserveInvalidPhone: boolean,
   preserveInvalidAlternatePhone: boolean,
+  sheetName: string,
 ) {
   const [updated] = await db
     .update(leads)
@@ -381,7 +428,7 @@ async function updateLead(
       city: lead.city ?? null,
       description: lead.description ?? null,
       budget: lead.budget ?? null,
-      sourceData: lead.sourceData,
+      sourceData: mergeSourceData(existing.sourceData, lead.sourceData, sheetName),
       market: "INTERNATIONAL",
       status: lead.status,
       category: lead.category ?? null,
@@ -392,17 +439,11 @@ async function updateLead(
   if (!updated) throw new Error("The matching CRM lead is no longer active.");
 }
 
-function sourceDataMatches(
-  existing: Record<string, string> | null,
-  incoming: Record<string, string>,
-) {
-  const existingEntries = Object.entries(existing ?? {}).sort(([left], [right]) =>
-    left.localeCompare(right),
-  );
-  const incomingEntries = Object.entries(incoming).sort(([left], [right]) =>
-    left.localeCompare(right),
-  );
-  return JSON.stringify(existingEntries) === JSON.stringify(incomingEntries);
+function hasSourceTab(sourceData: Record<string, string> | null, sheetName: string) {
+  return (sourceData?.source_tabs ?? "")
+    .split("|")
+    .map((tab) => tab.trim())
+    .includes(sheetName);
 }
 
 function leadMatchesSheet(
@@ -410,6 +451,7 @@ function leadMatchesSheet(
   lead: ReturnType<typeof parseRow>["lead"],
   preserveInvalidPhone: boolean,
   preserveInvalidAlternatePhone: boolean,
+  sheetName: string,
 ) {
   return (
     existing.name === lead.name &&
@@ -423,7 +465,7 @@ function leadMatchesSheet(
     existing.status === lead.status &&
     existing.category === (lead.category ?? null) &&
     existing.market === "INTERNATIONAL" &&
-    sourceDataMatches(existing.sourceData, lead.sourceData)
+    hasSourceTab(existing.sourceData, sheetName)
   );
 }
 
@@ -448,31 +490,40 @@ export async function syncDubaiSheetRow(
     preserveInvalidAlternatePhone,
     warnings,
   } = parseRow(values, sheetName);
-  let existing = await findByExternalKeys(externalKeys);
-  if (existing && lead.phone && existing.phone !== lead.phone) {
-    const phoneMatch = await findByPhone(lead.phone);
-    if (phoneMatch && phoneMatch.id !== existing.id) {
-      throw new Error(
-        "The lead identity and phone number match different active CRM leads. Resolve the duplicate leads before syncing this row.",
-      );
-    }
-  }
-  if (!existing && lead.phone) existing = await findByPhone(lead.phone);
+  const externalMatch = await findByExternalKeys(externalKeys);
+  const phoneMatch = lead.phone ? await findByPhone(lead.phone) : undefined;
+  const preferPhoneMatch = Boolean(
+    phoneMatch && externalMatch && phoneMatch.id !== externalMatch.id,
+  );
+  const existing = phoneMatch ?? externalMatch;
 
   if (existing) {
     if (
       existing.payloadHash === payloadHash &&
+      !preferPhoneMatch &&
       leadMatchesSheet(
         existing,
         lead,
         preserveInvalidPhone,
         preserveInvalidAlternatePhone,
+        sheetName,
       )
     ) {
       return { status: "unchanged" as const, warnings };
     }
-    await updateLead(existing, lead, preserveInvalidPhone, preserveInvalidAlternatePhone);
-    const canonicalLeadId = await attachExternalKeys(existing.id, externalKeys, payloadHash);
+    await updateLead(
+      existing,
+      lead,
+      preserveInvalidPhone,
+      preserveInvalidAlternatePhone,
+      sheetName,
+    );
+    const canonicalLeadId = await attachExternalKeys(
+      existing.id,
+      externalKeys,
+      payloadHash,
+      preferPhoneMatch,
+    );
     if (canonicalLeadId !== existing.id) {
       const canonicalLead = await getLeadById(canonicalLeadId);
       if (!canonicalLead) throw new Error("The linked CRM lead is no longer active.");
@@ -481,6 +532,7 @@ export async function syncDubaiSheetRow(
         lead,
         preserveInvalidPhone,
         preserveInvalidAlternatePhone,
+        sheetName,
       );
     }
     return { status: "updated" as const, warnings };
@@ -514,8 +566,9 @@ export async function syncDubaiSheetRow(
       lead,
       preserveInvalidPhone,
       preserveInvalidAlternatePhone,
+      sheetName,
     );
-    await attachExternalKeys(identityMatch.id, externalKeys, payloadHash);
+    await attachExternalKeys(identityMatch.id, externalKeys, payloadHash, Boolean(phoneMatch));
     return { status: "updated" as const, warnings };
   }
 
@@ -529,6 +582,7 @@ export async function syncDubaiSheetRow(
       lead,
       preserveInvalidPhone,
       preserveInvalidAlternatePhone,
+      sheetName,
     );
     return { status: "updated" as const, warnings };
   }
