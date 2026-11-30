@@ -158,7 +158,7 @@ function sheetStatus(value: string): LeadStatus {
   return sheetStatusMap[key] ?? "NEW";
 }
 
-function parseRow(values: Record<string, string>) {
+function parseRow(values: Record<string, string>, sheetName: string) {
   const rawName =
     cellAt(
       values,
@@ -172,7 +172,7 @@ function parseRow(values: Record<string, string>) {
     [cellAt(values, "first_name"), cellAt(values, "last_name")]
       .filter(Boolean)
       .join(" ");
-  const rawPhone = cellAt(
+  const standardPhone = cellAt(
     values,
     "phone_number",
     "phone",
@@ -186,14 +186,12 @@ function parseRow(values: Record<string, string>) {
     "contact_number",
     "telephone",
   );
+  const whatsappNumber = cellAt(values, "whatsapp_number", "whatsapp");
+  const rawPhone = standardPhone || whatsappNumber;
   const phone = rawPhone ? normalizePhone(rawPhone) : undefined;
-  const rawAlternatePhone = cellAt(
-    values,
-    "whatsapp_number",
-    "alternate_phone",
-    "whatsapp",
-    "whatsapp_phone",
-  );
+  const rawAlternatePhone =
+    cellAt(values, "alternate_phone", "whatsapp_phone") ||
+    (standardPhone ? whatsappNumber : "");
   const alternatePhone = rawAlternatePhone ? normalizePhone(rawAlternatePhone) : undefined;
   const normalizedPayload = Object.fromEntries(
     Object.entries(values)
@@ -207,9 +205,11 @@ function parseRow(values: Record<string, string>) {
   const statusText = cellAt(values, "lead_status");
   const parsedCategory = parseLeadCategory(cellAt(values, "category", "lead_category"));
   if (parsedCategory.error) throw new Error(parsedCategory.error);
+  const integrationSource =
+    sheetName === "Dubai form 29/10/" ? "Meta Ads - Dubai" : `Meta Ads - ${sheetName}`;
   const sourceData = {
     ...normalizedPayload,
-    integration_source: "Meta Ads - Dubai",
+    integration_source: integrationSource,
     raw_payload: rawPayload,
   };
   const parsed = sheetLeadSchema.safeParse({
@@ -395,8 +395,11 @@ async function getLeadById(id: string) {
   return lead;
 }
 
-export async function syncDubaiSheetRow(values: Record<string, string>) {
-  const { lead, externalKeys, payloadHash } = parseRow(values);
+export async function syncDubaiSheetRow(
+  values: Record<string, string>,
+  sheetName = "Dubai form 29/10/",
+) {
+  const { lead, externalKeys, payloadHash } = parseRow(values, sheetName);
   let existing = await findByExternalKeys(externalKeys);
   if (!existing && lead.phone) existing = await findByPhone(lead.phone);
 

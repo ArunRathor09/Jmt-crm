@@ -8,6 +8,7 @@ const requestSchema = z
     rows: z
       .array(
         z.object({
+          sheetName: z.string().trim().min(1).max(100).default("Dubai form 29/10/"),
           rowNumber: z.number().int().positive(),
           values: z.record(z.string(), z.string()),
         }),
@@ -89,21 +90,22 @@ export async function POST(request: Request) {
   let created = 0;
   let updated = 0;
   let unchanged = 0;
-  const errors: { rowNumber: number; message: string }[] = [];
+  const errors: { sheetName: string; rowNumber: number; message: string }[] = [];
 
   for (const row of parsed.data.rows) {
     try {
-      const result = await syncDubaiSheetRow(row.values);
+      const result = await syncDubaiSheetRow(row.values, row.sheetName);
       if (result === "created") created += 1;
       else if (result === "updated") updated += 1;
       else unchanged += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not sync this row.";
-      console.error("Dubai Google Sheets lead sync failed", {
+      console.error("Google Sheets lead sync failed", {
+        sheetName: row.sheetName,
         rowNumber: row.rowNumber,
         message,
       });
-      errors.push({ rowNumber: row.rowNumber, message });
+      errors.push({ sheetName: row.sheetName, rowNumber: row.rowNumber, message });
     }
   }
 

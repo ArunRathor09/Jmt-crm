@@ -1,4 +1,11 @@
-const DUBAI_SHEET_TAB = "Dubai form 29/10/";
+const SYNCED_SHEET_TABS = [
+  "Dubai form 29/10/",
+  "Goa form 29/10",
+  "manali form",
+  "Malaysia Special offer 26",
+  "Goa 16 oct form",
+  "Thailand lead form",
+];
 const DUBAI_CRM_WEBHOOK_URL =
   "https://jmt-crm.vercel.app/api/integrations/google-sheets/dubai";
 const ROWS_PER_REQUEST = 20;
@@ -7,11 +14,8 @@ const ROW_HASH_CACHE_TTL_SECONDS = 21600;
 
 function setupDubaiLeadSync() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = spreadsheet.getSheetByName(DUBAI_SHEET_TAB);
-  if (!sheet) {
-    throw new Error(`Could not find the "${DUBAI_SHEET_TAB}" sheet tab.`);
-  }
-  findHeaderRow_(sheet);
+  const sheets = getSyncedSheets_(spreadsheet);
+  sheets.forEach((sheet) => findHeaderRow_(sheet));
 
   const properties = PropertiesService.getScriptProperties();
   const secret = properties.getProperty("JMT_CRM_WEBHOOK_SECRET");
@@ -43,20 +47,24 @@ function setupDubaiLeadSync() {
 
 function testDubaiLeadSyncConnection() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = spreadsheet.getSheetByName(DUBAI_SHEET_TAB);
-  if (!sheet) throw new Error(`Could not find the "${DUBAI_SHEET_TAB}" sheet tab.`);
-  const header = findHeaderRow_(sheet);
-  const rows = collectSheetRows_(sheet, header, 1, sheet.getLastRow());
+  const sheets = getSyncedSheets_(spreadsheet);
+  const sheetResults = sheets.map((sheet) => {
+    const header = findHeaderRow_(sheet);
+    const rows = collectSheetRows_(sheet, header, 1, sheet.getLastRow());
+    return {
+      sheet: sheet.getName(),
+      headerRow: header.rowNumber,
+      leadRowsFound: rows.rows.length,
+      skippedRows: rows.skippedRowNumbers,
+    };
+  });
   const triggerNames = ScriptApp.getProjectTriggers().map((trigger) =>
     trigger.getHandlerFunction(),
   );
   console.log(
     JSON.stringify({
       spreadsheet: spreadsheet.getName(),
-      sheet: DUBAI_SHEET_TAB,
-      headerRow: header.rowNumber,
-      leadRowsFound: rows.rows.length,
-      skippedRows: rows.skippedRowNumbers,
+      sheets: sheetResults,
       editTriggerInstalled: triggerNames.includes("onDubaiSheetEdit"),
       pollingTriggerInstalled: triggerNames.includes("syncChangedDubaiLeads"),
     }),
@@ -110,7 +118,7 @@ function checkWebhookConnection_() {
 function onDubaiSheetEdit(event) {
   if (!event || !event.range) return;
   const sheet = event.range.getSheet();
-  if (sheet.getName() !== DUBAI_SHEET_TAB) return;
+  if (!SYNCED_SHEET_TABS.includes(sheet.getName())) return;
 
   const header = findHeaderRow_(sheet);
   const result = collectSheetRows_(
@@ -120,69 +128,70 @@ function onDubaiSheetEdit(event) {
     event.range.getLastRow(),
   );
 
-  reportSkippedRows_(result.skippedRowNumbers);
+  reportSkippedRows_(sheet, result.skippedRowNumbers);
   const syncResult = syncRows_(result.rows, false);
   throwSyncErrors_(syncResult.errors);
 }
 
 function syncAllDubaiLeads() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DUBAI_SHEET_TAB);
-  if (!sheet) throw new Error(`Could not find the "${DUBAI_SHEET_TAB}" sheet tab.`);
-
-  const lastRow = sheet.getLastRow();
-  const header = findHeaderRow_(sheet);
-  if (lastRow < 1) return;
-  let errors = [];
-  let skippedRowNumbers = [];
+  const sheets = getSyncedSheets_(SpreadsheetApp.getActiveSpreadsheet());
+  const errors = [];
   let synced = 0;
   let unchanged = 0;
 
-  for (
-    let firstRow = 1;
-    firstRow <= lastRow;
-    firstRow += ROWS_PER_REQUEST
-  ) {
-    const rowCount = Math.min(ROWS_PER_REQUEST, lastRow - firstRow + 1);
-    const result = collectSheetRows_(sheet, header, firstRow, firstRow + rowCount - 1);
-    const syncResult = syncRows_(result.rows, false);
-    errors = errors.concat(syncResult.errors);
-    synced += syncResult.synced;
-    unchanged += syncResult.unchanged;
-    skippedRowNumbers = skippedRowNumbers.concat(result.skippedRowNumbers);
-  }
-  reportSkippedRows_(skippedRowNumbers);
+  sheets.forEach((sheet) => {
+    const result = syncSheet_(sheet, false);
+    errors.push(...result.errors);
+    synced += result.synced;
+    unchanged += result.unchanged;
+  });
   console.log(`Full sync finished: ${synced} sent, ${unchanged} unchanged in CRM.`);
   throwSyncErrors_(errors);
 }
 
 function syncChangedDubaiLeads() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DUBAI_SHEET_TAB);
-  if (!sheet) throw new Error(`Could not find the "${DUBAI_SHEET_TAB}" sheet tab.`);
+  const sheets = getSyncedSheets_(SpreadsheetApp.getActiveSpreadsheet());
+  const errors = [];
+  let synced = 0;
+  let unchanged = 0;
 
+  sheets.forEach((sheet) => {
+    const result = syncSheet_(sheet, true);
+    errors.push(...result.errors);
+    synced += result.synced;
+    unchanged += result.unchanged;
+  });
+  console.log(`Change check finished: ${synced} changed rows sent, ${unchanged} unchanged.`);
+  throwSyncErrors_(errors);
+}
+
+function getSyncedSheets_(spreadsheet) {
+  return SYNCED_SHEET_TABS.map((name) => {
+    const sheet = spreadsheet.getSheetByName(name);
+    if (!sheet) throw new Error(`Could not find the "${name}" sheet tab.`);
+    return sheet;
+  });
+}
+
+function syncSheet_(sheet, skipUnchanged) {
   const lastRow = sheet.getLastRow();
   const header = findHeaderRow_(sheet);
-  if (lastRow < 1) return;
-  let errors = [];
+  const errors = [];
   let skippedRowNumbers = [];
   let synced = 0;
   let unchanged = 0;
 
-  for (
-    let firstRow = 1;
-    firstRow <= lastRow;
-    firstRow += ROWS_PER_REQUEST
-  ) {
+  for (let firstRow = 1; firstRow <= lastRow; firstRow += ROWS_PER_REQUEST) {
     const rowCount = Math.min(ROWS_PER_REQUEST, lastRow - firstRow + 1);
     const result = collectSheetRows_(sheet, header, firstRow, firstRow + rowCount - 1);
-    const syncResult = syncRows_(result.rows, true);
-    errors = errors.concat(syncResult.errors);
+    const syncResult = syncRows_(result.rows, skipUnchanged);
+    errors.push(...syncResult.errors);
     synced += syncResult.synced;
     unchanged += syncResult.unchanged;
     skippedRowNumbers = skippedRowNumbers.concat(result.skippedRowNumbers);
   }
-  reportSkippedRows_(skippedRowNumbers);
-  console.log(`Change check finished: ${synced} changed rows sent, ${unchanged} unchanged.`);
-  throwSyncErrors_(errors);
+  reportSkippedRows_(sheet, skippedRowNumbers);
+  return { errors, synced, unchanged };
 }
 
 function findHeaderRow_(sheet) {
@@ -258,6 +267,8 @@ function findHeaderRow_(sheet) {
         "contactmobile",
         "contactnumber",
         "telephone",
+        "whatsappnumber",
+        "alternatephone",
       ].includes(value),
     );
     if (hasName && hasPhone) {
@@ -361,6 +372,10 @@ function collectSheetRows_(sheet, header, firstRow, lastRow) {
     result.skippedRowNumbers = result.skippedRowNumbers.concat(rows.skippedRowNumbers);
   });
 
+  result.rows = result.rows.map((row) => ({
+    ...row,
+    sheetName: sheet.getName(),
+  }));
   return result;
 }
 
@@ -378,6 +393,8 @@ function hasLeadIdentity_(headers, values) {
     "contactmobile",
     "contactnumber",
     "telephone",
+    "whatsappnumber",
+    "alternatephone",
   ]);
   const hasPhone = normalizedHeaders.some(
     (header, index) =>
@@ -403,13 +420,14 @@ function hasLeadIdentity_(headers, values) {
   return hasPhone || hasLeadId || (hasCreatedAt && hasFormId);
 }
 
-function reportSkippedRows_(rowNumbers) {
+function reportSkippedRows_(sheet, rowNumbers) {
   const properties = PropertiesService.getScriptProperties();
   const currentSignature = rowNumbers.join(",");
-  const previousSignature = properties.getProperty("JMT_CRM_LAST_SKIPPED_ROWS") || "";
+  const propertyKey = `JMT_CRM_LAST_SKIPPED_ROWS_${sheet.getSheetId()}`;
+  const previousSignature = properties.getProperty(propertyKey) || "";
   if (currentSignature === previousSignature) return;
 
-  properties.setProperty("JMT_CRM_LAST_SKIPPED_ROWS", currentSignature);
+  properties.setProperty(propertyKey, currentSignature);
   if (rowNumbers.length === 0) {
     if (previousSignature) console.log("Previously skipped sheet rows now have lead names.");
     return;
@@ -418,7 +436,7 @@ function reportSkippedRows_(rowNumbers) {
   const shownRows = rowNumbers.slice(0, 20).join(", ");
   const remainder = rowNumbers.length > 20 ? ` and ${rowNumbers.length - 20} more` : "";
   console.warn(
-    `Skipped ${rowNumbers.length} non-empty sheet row(s) without a recognized lead name: ${shownRows}${remainder}.`,
+    `Skipped ${rowNumbers.length} non-empty row(s) in "${sheet.getName()}" without a recognized lead name: ${shownRows}${remainder}.`,
   );
 }
 
@@ -434,7 +452,7 @@ function syncRows_(rows, skipUnchanged) {
   if (!rows.length) return { errors: [], synced: 0, unchanged: 0 };
   const cache = CacheService.getScriptCache();
   const rowsToSend = skipUnchanged
-    ? rows.filter((row) => cache.get(rowHashCacheKey_(row.rowNumber)) !== rowFingerprint_(row.values))
+    ? rows.filter((row) => cache.get(rowHashCacheKey_(row.sheetName, row.rowNumber)) !== rowFingerprint_(row.values))
     : rows;
   const unchanged = rows.length - rowsToSend.length;
   if (unchanged > 0) console.log(`Skipped ${unchanged} unchanged sheet row(s).`);
@@ -449,8 +467,8 @@ function syncRows_(rows, skipUnchanged) {
   };
 }
 
-function rowHashCacheKey_(rowNumber) {
-  return `jmt-dubai-row-${rowNumber}`;
+function rowHashCacheKey_(sheetName, rowNumber) {
+  return `jmt-dubai-${encodeURIComponent(sheetName)}-row-${rowNumber}`;
 }
 
 function rowFingerprint_(values) {
@@ -471,7 +489,7 @@ function rememberSyncedRows_(rows) {
     const batch = rows.slice(offset, offset + ROWS_PER_REQUEST);
     const hashes = {};
     batch.forEach((row) => {
-      hashes[rowHashCacheKey_(row.rowNumber)] = rowFingerprint_(row.values);
+      hashes[rowHashCacheKey_(row.sheetName, row.rowNumber)] = rowFingerprint_(row.values);
     });
     cache.putAll(hashes, ROW_HASH_CACHE_TTL_SECONDS);
   }
@@ -489,6 +507,8 @@ function sendDubaiRows_(rows) {
 
   for (let offset = 0; offset < rows.length; offset += ROWS_PER_REQUEST) {
     const batch = rows.slice(offset, offset + ROWS_PER_REQUEST);
+    const sheetName = batch[0].sheetName;
+    const rowRange = `"${sheetName}" rows ${batch[0].rowNumber}-${batch[batch.length - 1].rowNumber}`;
     let response = null;
     let fetchError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -513,7 +533,7 @@ function sendDubaiRows_(rows) {
       }
     }
     if (fetchError) {
-      const message = `CRM webhook request failed after 3 attempts for rows ${batch[0].rowNumber}-${batch[batch.length - 1].rowNumber}: ${
+      const message = `CRM webhook request failed after 3 attempts for ${rowRange}: ${
         fetchError instanceof Error ? fetchError.message : String(fetchError)
       }`;
       console.error(message);
@@ -521,7 +541,7 @@ function sendDubaiRows_(rows) {
       continue;
     }
     if (!response) {
-      const message = `CRM webhook returned no response for rows ${batch[0].rowNumber}-${batch[batch.length - 1].rowNumber}.`;
+      const message = `CRM webhook returned no response for ${rowRange}.`;
       console.error(message);
       errors.push(message);
       continue;
@@ -530,7 +550,7 @@ function sendDubaiRows_(rows) {
     const status = response.getResponseCode();
     const responseText = response.getContentText();
     if (status < 200 || status >= 300) {
-      const message = `CRM sync failed with HTTP ${status} for rows ${batch[0].rowNumber}-${batch[batch.length - 1].rowNumber}: ${responseText.slice(0, 500)}`;
+      const message = `CRM sync failed with HTTP ${status} for ${rowRange}: ${responseText.slice(0, 500)}`;
       console.error(message);
       errors.push(message);
       continue;
@@ -540,7 +560,7 @@ function sendDubaiRows_(rows) {
     try {
       result = JSON.parse(responseText);
     } catch (error) {
-      const message = `CRM returned invalid JSON for rows ${batch[0].rowNumber}-${batch[batch.length - 1].rowNumber}: ${
+      const message = `CRM returned invalid JSON for ${rowRange}: ${
         error instanceof Error ? error.message : String(error)
       }`;
       console.error(message);
@@ -554,7 +574,7 @@ function sendDubaiRows_(rows) {
       !Number.isInteger(result.failed) ||
       !Array.isArray(result.errors)
     ) {
-      const message = `CRM returned an unexpected response for rows ${batch[0].rowNumber}-${batch[batch.length - 1].rowNumber}: ${responseText.slice(0, 500)}`;
+      const message = `CRM returned an unexpected response for ${rowRange}: ${responseText.slice(0, 500)}`;
       console.error(message);
       errors.push(message);
       continue;
@@ -565,7 +585,7 @@ function sendDubaiRows_(rows) {
         result.errors.map((error) => Number(error.rowNumber)),
       );
       result.errors.forEach((error) => {
-        const message = `CRM rejected sheet row ${error.rowNumber}: ${error.message}`;
+        const message = `CRM rejected row ${error.rowNumber} in "${sheetName}": ${error.message}`;
         console.error(message);
         errors.push(message);
       });
