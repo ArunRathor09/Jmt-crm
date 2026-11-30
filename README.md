@@ -18,7 +18,6 @@ JMT-CRM simplifies travel business operations by providing a centralized platfor
 - Lead assignment to sales executives
 - Lead source and status tracking
 - Customer interaction history
-- Near-real-time Meta Ads lead sync from multiple Google Sheets tabs ([setup guide](./docs/google-sheets-dubai-sync.md))
 
 ### Sales CRM
 - Sales pipeline management
