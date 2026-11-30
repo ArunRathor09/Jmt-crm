@@ -117,7 +117,7 @@ export async function changePasswordAction(
 
   const [user] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
   if (!user) redirect("/login");
-
+  
   let currentValid = false;
   try {
     currentValid = await verify(user.passwordHash, parsed.data.currentPassword);
