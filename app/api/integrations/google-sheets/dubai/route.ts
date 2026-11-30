@@ -91,15 +91,22 @@ export async function POST(request: Request) {
   let updated = 0;
   let unchanged = 0;
   const errors: { sheetName: string; rowNumber: number; message: string }[] = [];
+  const warnings: { sheetName: string; rowNumber: number; message: string }[] = [];
 
   for (const row of parsed.data.rows) {
     try {
       const result = await syncDubaiSheetRow(row.values, row.sheetName);
-      if (result === "created") created += 1;
-      else if (result === "updated") updated += 1;
+      if (result.status === "created") created += 1;
+      else if (result.status === "updated") updated += 1;
       else unchanged += 1;
+      result.warnings.forEach((message) =>
+        warnings.push({ sheetName: row.sheetName, rowNumber: row.rowNumber, message }),
+      );
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not sync this row.";
+      const rawMessage = error instanceof Error ? error.message : "";
+      const message = rawMessage.startsWith("Failed query:")
+        ? "CRM database rejected this lead update."
+        : rawMessage || "Could not sync this row.";
       console.error("Google Sheets lead sync failed", {
         sheetName: row.sheetName,
         rowNumber: row.rowNumber,
@@ -110,7 +117,7 @@ export async function POST(request: Request) {
   }
 
   return Response.json(
-    { created, updated, unchanged, failed: errors.length, errors },
+    { created, updated, unchanged, failed: errors.length, errors, warnings },
     { status: errors.length ? 207 : 200 },
   );
 }

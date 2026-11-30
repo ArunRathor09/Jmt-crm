@@ -88,6 +88,12 @@ function normalizePhone(value: string) {
   let digits = trimmed.replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
 
+  if (!digits) {
+    return {
+      phone: undefined,
+      error: "Phone must be a 10-digit local number or include an international country code.",
+    };
+  }
   if (digits.length === 10) {
     digits = `91${digits}`;
   } else if (digits.length === 11 && digits.startsWith("0")) {
@@ -97,13 +103,16 @@ function normalizePhone(value: string) {
     !(digits.startsWith("91") && digits.length === 12) &&
     !(digits.startsWith("971") && digits.length === 12)
   ) {
-    throw new Error("Phone must be a 10-digit local number or include an international country code.");
+    return {
+      phone: undefined,
+      error: "Phone must be a 10-digit local number or include an international country code.",
+    };
   }
 
   if (digits.length < 7 || digits.length > 15 || digits.startsWith("0")) {
-    throw new Error("Phone number is not a valid E.164 number.");
+    return { phone: undefined, error: "Phone number is not a valid E.164 number." };
   }
-  return `+${digits}`;
+  return { phone: `+${digits}` };
 }
 
 function parseBudget(value: string) {
@@ -128,7 +137,12 @@ function getExternalKeys(values: Record<string, string>, phone: string | undefin
     "facebookleadid",
     "id",
   );
-  if (metaLeadId) {
+  const isHeaderLikeId =
+    metaLeadId &&
+    Object.keys(values).some(
+      (header) => normalizeCsvHeader(header) === normalizeCsvHeader(metaLeadId),
+    );
+  if (metaLeadId && !isHeaderLikeId) {
     const digest = createHash("sha256").update(metaLeadId).digest("hex");
     keys.push(`meta-lead:${digest}`);
   }
@@ -187,12 +201,29 @@ function parseRow(values: Record<string, string>, sheetName: string) {
     "telephone",
   );
   const whatsappNumber = cellAt(values, "whatsapp_number", "whatsapp");
-  const rawPhone = standardPhone || whatsappNumber;
-  const phone = rawPhone ? normalizePhone(rawPhone) : undefined;
+  const standardPhoneResult = standardPhone ? normalizePhone(standardPhone) : undefined;
+  const whatsappPhoneResult = whatsappNumber ? normalizePhone(whatsappNumber) : undefined;
+  const phone = standardPhoneResult?.phone ?? whatsappPhoneResult?.phone;
   const rawAlternatePhone =
     cellAt(values, "alternate_phone", "whatsapp_phone") ||
-    (standardPhone ? whatsappNumber : "");
-  const alternatePhone = rawAlternatePhone ? normalizePhone(rawAlternatePhone) : undefined;
+    (standardPhoneResult?.phone ? whatsappNumber : "");
+  const alternatePhoneResult = rawAlternatePhone ? normalizePhone(rawAlternatePhone) : undefined;
+  const alternatePhone =
+    alternatePhoneResult?.phone === phone ? undefined : alternatePhoneResult?.phone;
+  const preserveInvalidPhone = Boolean((standardPhone || whatsappNumber) && !phone);
+  const preserveInvalidAlternatePhone = Boolean(
+    rawAlternatePhone && !alternatePhoneResult?.phone,
+  );
+  const warnings = new Set<string>();
+  if (standardPhone && !standardPhoneResult?.phone) {
+    warnings.add(`Phone number was omitted: ${standardPhoneResult?.error}`);
+  }
+  if (whatsappNumber && !whatsappPhoneResult?.phone) {
+    warnings.add(`WhatsApp number was omitted: ${whatsappPhoneResult?.error}`);
+  }
+  if (rawAlternatePhone && !alternatePhoneResult?.phone) {
+    warnings.add(`Alternate phone number was omitted: ${alternatePhoneResult?.error}`);
+  }
   const normalizedPayload = Object.fromEntries(
     Object.entries(values)
       .slice(0, 60)
@@ -236,6 +267,9 @@ function parseRow(values: Record<string, string>, sheetName: string) {
     lead: parsed.data,
     externalKeys: getExternalKeys(values, phone, rawName),
     payloadHash: createHash("sha256").update(hashPayload).digest("hex"),
+    preserveInvalidPhone,
+    preserveInvalidAlternatePhone,
+    warnings: [...warnings],
   };
 }
 
@@ -332,13 +366,17 @@ async function attachExternalKeys(leadId: string, keys: string[], payloadHash: s
 async function updateLead(
   existing: ExistingLead,
   lead: ReturnType<typeof parseRow>["lead"],
+  preserveInvalidPhone: boolean,
+  preserveInvalidAlternatePhone: boolean,
 ) {
   const [updated] = await db
     .update(leads)
     .set({
       name: lead.name,
-      phone: lead.phone ?? null,
-      alternatePhone: lead.alternatePhone ?? null,
+      phone: preserveInvalidPhone ? existing.phone : (lead.phone ?? null),
+      alternatePhone: preserveInvalidAlternatePhone
+        ? existing.alternatePhone
+        : (lead.alternatePhone ?? null),
       email: lead.email ?? null,
       city: lead.city ?? null,
       description: lead.description ?? null,
@@ -370,11 +408,14 @@ function sourceDataMatches(
 function leadMatchesSheet(
   existing: ExistingLead,
   lead: ReturnType<typeof parseRow>["lead"],
+  preserveInvalidPhone: boolean,
+  preserveInvalidAlternatePhone: boolean,
 ) {
   return (
     existing.name === lead.name &&
-    existing.phone === (lead.phone ?? null) &&
-    existing.alternatePhone === (lead.alternatePhone ?? null) &&
+    (preserveInvalidPhone || existing.phone === (lead.phone ?? null)) &&
+    (preserveInvalidAlternatePhone ||
+      existing.alternatePhone === (lead.alternatePhone ?? null)) &&
     existing.email === (lead.email ?? null) &&
     existing.city === (lead.city ?? null) &&
     existing.description === (lead.description ?? null) &&
@@ -399,22 +440,50 @@ export async function syncDubaiSheetRow(
   values: Record<string, string>,
   sheetName = "Dubai form 29/10/",
 ) {
-  const { lead, externalKeys, payloadHash } = parseRow(values, sheetName);
+  const {
+    lead,
+    externalKeys,
+    payloadHash,
+    preserveInvalidPhone,
+    preserveInvalidAlternatePhone,
+    warnings,
+  } = parseRow(values, sheetName);
   let existing = await findByExternalKeys(externalKeys);
+  if (existing && lead.phone && existing.phone !== lead.phone) {
+    const phoneMatch = await findByPhone(lead.phone);
+    if (phoneMatch && phoneMatch.id !== existing.id) {
+      throw new Error(
+        "The lead identity and phone number match different active CRM leads. Resolve the duplicate leads before syncing this row.",
+      );
+    }
+  }
   if (!existing && lead.phone) existing = await findByPhone(lead.phone);
 
   if (existing) {
-    if (existing.payloadHash === payloadHash && leadMatchesSheet(existing, lead)) {
-      return "unchanged" as const;
+    if (
+      existing.payloadHash === payloadHash &&
+      leadMatchesSheet(
+        existing,
+        lead,
+        preserveInvalidPhone,
+        preserveInvalidAlternatePhone,
+      )
+    ) {
+      return { status: "unchanged" as const, warnings };
     }
-    await updateLead(existing, lead);
+    await updateLead(existing, lead, preserveInvalidPhone, preserveInvalidAlternatePhone);
     const canonicalLeadId = await attachExternalKeys(existing.id, externalKeys, payloadHash);
     if (canonicalLeadId !== existing.id) {
       const canonicalLead = await getLeadById(canonicalLeadId);
       if (!canonicalLead) throw new Error("The linked CRM lead is no longer active.");
-      await updateLead(canonicalLead, lead);
+      await updateLead(
+        canonicalLead,
+        lead,
+        preserveInvalidPhone,
+        preserveInvalidAlternatePhone,
+      );
     }
-    return "updated" as const;
+    return { status: "updated" as const, warnings };
   }
 
   const [created] = await db
@@ -440,9 +509,14 @@ export async function syncDubaiSheetRow(
     const phoneMatch = lead.phone ? await findByPhone(lead.phone) : undefined;
     const identityMatch = phoneMatch ?? (await findByExternalKeys(externalKeys));
     if (!identityMatch) throw new Error("Could not find the lead after a concurrent sheet sync.");
-    await updateLead(identityMatch, lead);
+    await updateLead(
+      identityMatch,
+      lead,
+      preserveInvalidPhone,
+      preserveInvalidAlternatePhone,
+    );
     await attachExternalKeys(identityMatch.id, externalKeys, payloadHash);
-    return "updated" as const;
+    return { status: "updated" as const, warnings };
   }
 
   const canonicalLeadId = await attachExternalKeys(created.id, externalKeys, payloadHash);
@@ -450,9 +524,14 @@ export async function syncDubaiSheetRow(
     await db.delete(leads).where(eq(leads.id, created.id));
     const canonicalLead = await getLeadById(canonicalLeadId);
     if (!canonicalLead) throw new Error("The linked CRM lead is no longer active.");
-    await updateLead(canonicalLead, lead);
-    return "updated" as const;
+    await updateLead(
+      canonicalLead,
+      lead,
+      preserveInvalidPhone,
+      preserveInvalidAlternatePhone,
+    );
+    return { status: "updated" as const, warnings };
   }
-  return "created" as const;
+  return { status: "created" as const, warnings };
 }
 

@@ -9,7 +9,9 @@ The configured Meta Ads sheet tabs sync into the CRM as `INTERNATIONAL` leads. A
 - `full_name`, phone/WhatsApp number, `email`, `city`, Dubai trip purpose, budget, and `lead_status` populate the matching lead fields when present. Other form answers remain available in `sourceData`.
 - Budget values are interpreted as INR. All sheet columns are also retained in `sourceData`; `raw_payload` preserves the original row, including the original `lead_status` text.
 - Phone numbers with a country prefix are kept in E.164 form. A 10-digit local number defaults to `+91`. Meta `lead_id` (or `id`) is the preferred stable identity; `created_time + form_id` and normalized phone are fallbacks. Legacy references are recognized and upgraded during sync. Row number is never used as a CRM identity.
+- Header-like values in the `id` column are ignored as lead IDs. If a phone value cannot be normalized but the row has another stable identity, the lead still syncs, its current CRM phone is preserved on updates, and Apps Script logs a warning. The original cell value remains in `sourceData`.
 - Existing CRM leads with the same normalized phone are updated. Mapped sheet fields, including blank values, are the source of truth and replace their CRM counterparts; blank optional fields clear the CRM value. Status is also sheet-owned; blank or unknown values become `NEW`.
+- If an external lead ID and phone number point to different active CRM leads, the row is rejected for manual reconciliation instead of overwriting either lead.
 - Removing a row from the sheet does not delete its CRM lead.
 - An open Leads page refreshes to show synced changes within 15 seconds.
 

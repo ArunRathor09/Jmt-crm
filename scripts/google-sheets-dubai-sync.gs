@@ -580,6 +580,14 @@ function sendDubaiRows_(rows) {
       continue;
     }
 
+    if (Array.isArray(result.warnings)) {
+      result.warnings.forEach((warning) => {
+        console.warn(
+          `CRM sync warning for row ${warning.rowNumber} in "${warning.sheetName || sheetName}": ${warning.message}`,
+        );
+      });
+    }
+
     if (result.failed > 0) {
       const failedRowNumbers = new Set(
         result.errors.map((error) => Number(error.rowNumber)),
