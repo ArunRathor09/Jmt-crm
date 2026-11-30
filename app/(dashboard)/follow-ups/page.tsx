@@ -134,7 +134,7 @@ export default async function FollowUpsPage({
   ];
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-6">
+    <div className="workspace-page space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">

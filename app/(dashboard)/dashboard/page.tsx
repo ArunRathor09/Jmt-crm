@@ -117,7 +117,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-6 sm:space-y-8">
+    <div className="workspace-page space-y-6 sm:space-y-8">
       <header className="relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br from-primary via-primary to-[#08284a] px-5 py-6 text-primary-foreground shadow-lg shadow-primary/10 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-7 sm:py-7">
         <div
           aria-hidden="true"

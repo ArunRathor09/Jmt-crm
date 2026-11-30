@@ -44,7 +44,7 @@ export default async function AddLeadPage({
   const importPackages = availablePackages.filter((item) => item.category === market);
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-6">
+    <div className="workspace-page space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">

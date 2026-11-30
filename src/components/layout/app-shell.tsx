@@ -38,15 +38,12 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [sidebarHovered, setSidebarHovered] = useState(false);
-  const [sidebarFocused, setSidebarFocused] = useState(false);
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
   const [paletteOpenPath, setPaletteOpenPath] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [activeResultIndex, setActiveResultIndex] = useState(0);
   const mobileOpen = mobileOpenPath === pathname;
   const paletteOpen = paletteOpenPath === pathname;
-  const collapsed = !sidebarHovered && !sidebarFocused && !mobileOpen;
   const visibleNavItems = navItems.filter(
     (item) =>
       (item.href !== "/packages" || can(role, "packages.manage")) &&
@@ -125,20 +122,9 @@ export function AppShell({
       )}
       <aside
         id="primary-navigation"
-        onMouseEnter={() => setSidebarHovered(true)}
-        onMouseLeave={() => {
-          setSidebarHovered(false);
-          setSidebarFocused(false);
-        }}
-        onFocus={() => setSidebarFocused(true)}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            setSidebarFocused(false);
-          }
-        }}
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl shadow-slate-950/10 transition-[width,transform] duration-300 ease-in-out ${
-          collapsed ? "w-[72px]" : "w-[260px]"
-        } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl shadow-slate-950/10 transition-transform duration-200 ease-out ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
       >
         <div className="flex h-16 items-center gap-3 px-4">
           <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white shadow-sm">
@@ -151,12 +137,10 @@ export function AppShell({
               priority
             />
           </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">JMT CRM</p>
-              <p className="truncate text-xs text-sidebar-foreground/65">Workspace</p>
-            </div>
-          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">JMT CRM</p>
+            <p className="truncate text-xs text-sidebar-foreground/65">Workspace</p>
+          </div>
           <button
             type="button"
             onClick={() => setMobileOpenPath(null)}
@@ -168,11 +152,9 @@ export function AppShell({
         </div>
 
         <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {!collapsed && (
-            <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">
-              Workspace
-            </p>
-          )}
+          <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">
+            Workspace
+          </p>
           {visibleNavItems.map((item) => {
             const active =
               item.href === "/leads"
@@ -185,17 +167,16 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpenPath(null)}
-                title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
                 className={`group flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors ${
                   active
                     ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-sm ring-1 ring-inset ring-sidebar-border"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
-                } ${collapsed ? "justify-center" : ""}`}
+                }`}
               >
                 <Icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
-                {!collapsed && <span>{item.label}</span>}
-                {!collapsed && active && (
+                <span>{item.label}</span>
+                {active && (
                   <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />
                 )}
               </Link>
@@ -207,19 +188,16 @@ export function AppShell({
           <button
             type="button"
             onClick={() => void logoutAction()}
-            className={`mb-1 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive ${
-              collapsed ? "justify-center" : ""
-            }`}
+            className="mb-1 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
             aria-label="Sign out"
-            title={collapsed ? "Sign out" : undefined}
           >
             <LogOut className="h-4 w-4" />
-            {!collapsed && "Sign out"}
+            Sign out
           </button>
         </div>
       </aside>
 
-      <div className={`transition-[padding] duration-300 ease-in-out ${collapsed ? "lg:pl-[72px]" : "lg:pl-[260px]"}`}>
+      <div className="lg:pl-[260px]">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/70 bg-background/90 px-3 shadow-sm shadow-slate-950/[0.04] backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-6">
           <button
             type="button"
@@ -284,7 +262,7 @@ export function AppShell({
             </div>
           </div>
         </header>
-        <main className="min-h-[calc(100vh-4rem)] p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-h-[calc(100vh-4rem)] p-[clamp(1rem,2vw,2rem)]">{children}</main>
       </div>
 
       {paletteOpen && (

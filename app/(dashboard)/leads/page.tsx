@@ -227,7 +227,7 @@ function LeadsPageFallback() {
     <div
       role="status"
       aria-label="Loading leads"
-      className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[360px] max-w-[1700px] flex-col gap-3"
+      className="workspace-page leads-workspace flex flex-col gap-3"
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <div className="space-y-2">
@@ -504,7 +504,7 @@ async function LeadsContent({
       canDelete={canDeleteLeads}
       canExport={canExportLeads}
     >
-      <div className="mx-auto flex h-[calc(100dvh-6rem)] min-h-[360px] max-w-[1900px] flex-col gap-2 overflow-hidden sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)]">
+      <div className="workspace-page leads-workspace flex flex-col gap-2 overflow-hidden">
         <LeadAutoRefresh />
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div>

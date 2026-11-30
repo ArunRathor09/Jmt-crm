@@ -93,6 +93,18 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+/* Keep dashboard pages aligned while allowing their content to use wide screens. */
+.workspace-page {
+  width: 100%;
+  max-width: 1900px;
+  margin-inline: auto;
+}
+
+.leads-workspace {
+  height: calc(100dvh - 4rem - clamp(2rem, 4vw, 4rem));
+  min-height: 360px;
+}
+
 * {
   border-color: var(--border);
 }

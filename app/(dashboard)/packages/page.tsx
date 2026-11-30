@@ -37,7 +37,7 @@ export default async function PackagesPage() {
     .orderBy(asc(packages.category), asc(packages.name));
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-6">
+    <div className="workspace-page space-y-6">
       <div>
         <p className="text-sm text-muted-foreground">Manage travel packages and prices</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Packages</h1>

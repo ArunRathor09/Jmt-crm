@@ -150,7 +150,7 @@ export default async function LeadDetailsPage({
   const nextFollowUp = nextFollowUpRows[0] ?? null;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
+    <div className="workspace-page space-y-6">
       <Link
         href="/leads"
         className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
