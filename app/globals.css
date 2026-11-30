@@ -105,6 +105,15 @@ body {
   min-height: 360px;
 }
 
+.scrollbar-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
 * {
   border-color: var(--border);
 }

@@ -541,20 +541,22 @@ async function LeadsContent({
           className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-primary/[0.04]"
           aria-labelledby="lead-summary-heading"
         >
-        <div className="shrink-0 border-b bg-gradient-to-r from-primary/[0.08] via-accent/30 to-card p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 border-b bg-gradient-to-r from-primary/[0.07] via-accent/20 to-card p-3 sm:p-4">
+          <div className="scrollbar-hidden overflow-x-auto pb-1">
+          <div className="flex min-w-max flex-nowrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-primary/10 bg-primary/10 text-primary shadow-sm">
                 <Users className="h-4 w-4" />
               </span>
               <div>
-                <h2 id="lead-summary-heading" className="font-semibold">Lead Summary</h2>
+                <h2 id="lead-summary-heading" className="font-semibold tracking-tight">Lead summary</h2>
                 <p className="text-xs text-muted-foreground">
-                  {totalLeads} matching {totalLeads === 1 ? "lead" : "leads"}
+                  Showing <span className="font-semibold tabular-nums text-foreground">{totalLeads}</span> matching {totalLeads === 1 ? "lead" : "leads"}
                 </p>
               </div>
             </div>
-            <nav aria-label="Lead departments" className="flex flex-wrap items-center gap-1 rounded-xl border bg-background/80 p-1 shadow-sm">
+            <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/75 p-1.5 shadow-sm">
+            <nav aria-label="Lead departments" className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/70 p-1">
               {[
                 {
                   label: "All leads",
@@ -578,10 +580,10 @@ async function LeadsContent({
                   key={department.label}
                   href={department.href}
                   aria-current={department.selected ? "page" : undefined}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all ${
                     department.selected
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-background hover:text-foreground"
                   }`}
                 >
                   {department.label}
@@ -591,16 +593,26 @@ async function LeadsContent({
                 </Link>
               ))}
             </nav>
+            <button
+              type="submit"
+              form="leads-filter-form"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Search aria-hidden="true" className="h-4 w-4" />
+              Apply
+            </button>
+            </div>
+          </div>
           </div>
 
-          <div className="mt-4">
-            <LeadsFilterForm
-              key={filterState.toString()}
-              action="/leads#lead-summary"
-              className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-gradient-to-br from-background via-background to-accent/15 p-2 shadow-sm"
-            >
-              {selectedMarket && <input type="hidden" name="market" value={selectedMarket} />}
-              <div className="relative min-w-[190px] flex-[2_1_220px]">
+          <LeadsFilterForm
+            key={filterState.toString()}
+            action="/leads#lead-summary"
+            className="scrollbar-hidden overflow-x-auto rounded-xl border border-border/80 bg-background/75 shadow-inner"
+          >
+            {selectedMarket && <input type="hidden" name="market" value={selectedMarket} />}
+            <div className="flex w-max min-w-full flex-nowrap items-center gap-2 p-2">
+              <div className="relative w-[220px] shrink-0">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -608,9 +620,9 @@ async function LeadsContent({
                 <input
                   name="q"
                   defaultValue={search}
-                  placeholder="Search name, phone, email"
+                  placeholder="Name, phone or email"
                   aria-label="Search leads"
-                  className="h-10 w-full rounded-lg border bg-card px-3 pl-9 text-sm shadow-sm outline-none transition placeholder:text-muted-foreground/75 hover:border-primary/35 focus:border-primary focus:ring-2 focus:ring-ring"
+                  className="h-10 w-full rounded-lg border border-input bg-card px-3 pl-9 text-sm outline-none transition placeholder:text-muted-foreground/75 hover:border-primary/35 focus:border-primary focus:ring-2 focus:ring-ring"
                 />
               </div>
               <LeadDateFilter
@@ -622,7 +634,7 @@ async function LeadsContent({
                 name="packageId"
                 defaultValue={selectedPackageId}
                 aria-label="Filter by package"
-                className="h-10 min-w-[140px] flex-[1_1_145px] rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-[150px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">All packages</option>
                 {packageOptions.map((item) => (
@@ -634,7 +646,7 @@ async function LeadsContent({
               <select
                 name="category"
                 defaultValue={selectedCategory ?? ""}
-                className="h-10 min-w-[125px] flex-[1_1_135px] rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-[135px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Lead category"
               >
                 <option value="">All categories</option>
@@ -645,7 +657,7 @@ async function LeadsContent({
               <select
                 name="status"
                 defaultValue={selectedStatus ?? ""}
-                className="h-10 min-w-[125px] flex-[1_1_135px] rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-[140px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Pipeline stage"
               >
                 <option value="">All stages</option>
@@ -658,7 +670,7 @@ async function LeadsContent({
               <select
                 name="priority"
                 defaultValue={selectedPriority ?? ""}
-                className="h-10 min-w-[110px] flex-[1_1_115px] rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-[125px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Lead priority"
               >
                 <option value="">All priorities</option>
@@ -671,7 +683,7 @@ async function LeadsContent({
               <select
                 name="assignee"
                 defaultValue={selectedAssignee}
-                className="h-10 min-w-[140px] flex-[1_1_145px] rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-[155px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="User Assigned"
               >
                 <option value="">All owners</option>
@@ -685,7 +697,7 @@ async function LeadsContent({
               <select
                 name="queryStatus"
                 defaultValue={selectedQueryStatus ?? ""}
-                className="h-10 min-w-[125px] flex-[1_1_135px] rounded-lg border bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-[140px] shrink-0 rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Query status"
               >
                 <option value="">All queries</option>
@@ -693,13 +705,6 @@ async function LeadsContent({
                 <option value="CLOSED">Closed queries</option>
                 <option value="NONE">No query</option>
               </select>
-              <button
-                type="submit"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <Search aria-hidden="true" className="h-4 w-4" />
-                Apply
-              </button>
               {(search ||
                 selectedStatus ||
                 selectedCategory ||
@@ -716,13 +721,13 @@ async function LeadsContent({
                       ? `/leads?market=${selectedMarket}#lead-summary`
                       : "/leads#lead-summary"
                   }
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground"
                 >
                   Clear
                 </Link>
               )}
-            </LeadsFilterForm>
-          </div>
+            </div>
+          </LeadsFilterForm>
         </div>
 
         <div className="isolate min-h-0 flex-1 overflow-auto overscroll-contain">
