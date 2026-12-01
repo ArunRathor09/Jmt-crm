@@ -36,7 +36,6 @@ import {
   LeadRowCheckbox,
   LeadSelectAllCheckbox,
 } from "@/src/features/leads/lead-bulk-selection";
-import { LeadDeleteMenu } from "@/src/features/leads/lead-delete-menu";
 import { LeadDateFilter, type LeadDateRange } from "@/src/features/leads/lead-date-filter";
 import { LeadEditDialog } from "@/src/features/leads/lead-edit-dialog";
 import { LeadsFilterForm } from "@/src/features/leads/leads-filter-form";
@@ -467,7 +466,7 @@ async function LeadsContent({
   const latestQueryByLead = new Map(latestQueries.map((query) => [query.leadId, query]));
 
   const canEditLeads = can(session.role, "leads.edit");
-  const canDeleteLeads = can(session.role, "leads.delete");
+  const canDeleteLeads = session.role === "SUPER_ADMIN" && can(session.role, "leads.delete");
   const canExportLeads = can(session.role, "leads.export");
   const canSelectLeads = canDeleteLeads || canExportLeads;
   const canScheduleFollowUp = canEditLeads || can(session.role, "tasks.manage");
@@ -882,9 +881,6 @@ async function LeadsContent({
                           canEdit={canEditLeads}
                           canScheduleFollowUp={canScheduleFollowUp}
                         />
-                        {canDeleteLeads && (
-                          <LeadDeleteMenu leadId={lead.id} leadName={lead.name} />
-                        )}
                       </div>
                     </td>
                   </tr>
