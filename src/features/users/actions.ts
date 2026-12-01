@@ -10,7 +10,13 @@ import { accountsSecurity, auditLogs, sessions, userLeadCategories, users } from
 import { getSession } from "@/src/lib/auth/session";
 
 const categories = ["TICKET", "VISA", "HOLIDAY"] as const;
-const usernameSchema = z.string().trim().min(3, "Username must be at least 3 characters.").max(100);
+const usernameSchema = z.string().trim()
+  .min(3, "Username must be at least 3 characters.")
+  .max(100, "Username must be 100 characters or fewer.")
+  .regex(
+  /^[a-zA-Z0-9._-]+$/,
+  "Use letters, numbers, periods, underscores, or hyphens. Example: rahul.sharma.",
+);
 const passwordSchema = z.string().min(8, "Password must be at least 8 characters.").max(128)
   .regex(/[a-z]/, "Use at least one lowercase letter.")
   .regex(/[A-Z]/, "Use at least one uppercase letter.")
@@ -24,8 +30,10 @@ async function requireSuperAdmin() {
   return session;
 }
 
-function fail(message: string): never {
-  redirect(`/users?error=${encodeURIComponent(message)}`);
+function fail(message: string, field?: string): never {
+  const query = new URLSearchParams({ error: message });
+  if (field) query.set("field", field);
+  redirect(`/users?${query.toString()}`);
 }
 
 function success(message: string): never {
@@ -53,7 +61,11 @@ export async function createUserAction(formData: FormData) {
     confirmPassword: formData.get("confirmPassword"),
     categories: formData.getAll("categories"),
   });
-  if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Please check the user details.");
+  if (!parsed.success) {
+    const usernameIssue = parsed.error.issues.find((issue) => issue.path[0] === "username");
+    if (usernameIssue) fail(usernameIssue.message, "username");
+    fail(parsed.error.issues[0]?.message ?? "Please check the user details.");
+  }
 
   const passwordHash = await hash(parsed.data.password, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
   try {

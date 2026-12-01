@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { KeyRound, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
 import { db } from "@/src/db";
 import { PasswordField } from "@/src/components/forms/password-field";
+import { UsernameField } from "@/src/components/forms/username-field";
 import { userLeadCategories, users } from "@/src/db/schema";
 import { createUserAction, resetUserPasswordAction, updateUserAccessAction } from "@/src/features/users/actions";
 import { getSession } from "@/src/lib/auth/session";
@@ -14,7 +15,7 @@ const categoryOptions = [
   { value: "VISA", label: "Visa" },
   { value: "HOLIDAY", label: "Holiday" },
 ] as const;
-type Query = { error?: string; success?: string };
+type Query = { error?: string; success?: string; field?: string };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Query> }) {
   const session = await getSession();
@@ -54,7 +55,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      {params.error && <p role="alert" className="shrink-0 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">{params.error}</p>}
+      {params.error && params.field !== "username" && <p role="alert" className="shrink-0 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">{params.error}</p>}
       {params.success && <p role="status" className="shrink-0 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{params.success}</p>}
 
       <section className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(420px,0.95fr)_minmax(0,1.05fr)]">
@@ -69,7 +70,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </fieldset>
             <fieldset className="space-y-2 border-t border-border/70 pt-3"><legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">2. Sign-in details</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className="block text-xs font-medium">Username<input required name="username" autoComplete="username" minLength={3} maxLength={100} className={inputClass} placeholder="Choose a username" /><span className="mt-1 block text-[10px] font-normal text-muted-foreground">Sign in with this or the work email.</span></label>
+                <UsernameField serverError={params.field === "username" ? params.error : undefined} />
                 <PasswordField id="confirm-user-password" name="confirmPassword" label="Confirm password" placeholder="Enter it again" compact />
                 <PasswordField id="create-user-password" name="password" label="Account password" placeholder="Create a secure password" showGuidance compact className="sm:col-span-2" />
               </div>
