@@ -21,6 +21,7 @@ import {
   leads,
   packages,
   users,
+  userLeadCategories,
 } from "@/src/db/schema";
 import { formatCurrency, formatDate, getWhatsAppUrl } from "@/src/features/leads/format";
 import { can } from "@/src/lib/auth/rbac";
@@ -58,6 +59,9 @@ export default async function LeadDetailsPage({
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "leads.view")) redirect("/dashboard");
+  const assignedCategories = session.role === "STAFF"
+    ? (await db.select({ category: userLeadCategories.category }).from(userLeadCategories).where(eq(userLeadCategories.userId, session.userId))).map((row) => row.category)
+    : null;
 
   const parsedId = z.uuid().safeParse((await params).id);
   if (!parsedId.success) notFound();
@@ -99,7 +103,7 @@ export default async function LeadDetailsPage({
     .where(and(eq(leads.id, parsedId.data), isNull(leads.deletedAt)))
     .limit(1);
 
-  if (!lead) notFound();
+  if (!lead || (assignedCategories && (!lead.category || !assignedCategories.includes(lead.category)))) notFound();
 
   const [followUpRows, nextFollowUpRows, assignmentQueryRows] = await Promise.all([
     db

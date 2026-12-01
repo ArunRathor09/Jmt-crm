@@ -9,6 +9,7 @@ import {
   Search,
   Users,
   UserPlus,
+  UserCog,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,7 @@ const navItems = [
   { href: "/follow-ups", label: "Follow-ups", icon: CalendarClock },
   { href: "/leads/add", label: "Add Leads", icon: UserPlus },
   { href: "/packages", label: "Packages", icon: BriefcaseBusiness },
+  { href: "/users", label: "Team & Access", icon: UserCog },
 ];
 
 export function AppShell({
@@ -50,7 +52,8 @@ export function AppShell({
   const visibleNavItems = navItems.filter(
     (item) =>
       (item.href !== "/packages" || can(role, "packages.manage")) &&
-      (item.href !== "/leads/add" || can(role, "leads.create")),
+      (item.href !== "/leads/add" || can(role, "leads.create")) &&
+      (item.href !== "/users" || role === "SUPER_ADMIN"),
   );
   const activePage = visibleNavItems.find((item) =>
     item.href === "/leads"

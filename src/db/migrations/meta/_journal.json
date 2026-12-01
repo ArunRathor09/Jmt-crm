@@ -57,6 +57,13 @@
       "when": 1795606783497,
       "tag": "0007_reflective_spitfire",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796097600000,
+      "tag": "0008_user_lead_categories",
+      "breakpoints": true
     }
   ]
 }

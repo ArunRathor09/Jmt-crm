@@ -157,6 +157,16 @@ export const userPermissions = pgTable(
   (table) => [uniqueIndex("user_permission_unique").on(table.userId, table.permissionId)],
 );
 
+export const userLeadCategories = pgTable(
+  "user_lead_categories",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    category: leadCategoryEnum("category").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("user_lead_category_unique").on(table.userId, table.category)],
+);
+
 export const leadSources = pgTable("lead_sources", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),

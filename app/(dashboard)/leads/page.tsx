@@ -27,6 +27,7 @@ import {
   packages,
   priorityEnum,
   users as usersTable,
+  userLeadCategories,
 } from "@/src/db/schema";
 import { LeadAutoRefresh } from "@/src/features/leads/lead-auto-refresh";
 import {
@@ -268,6 +269,9 @@ async function LeadsContent({
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "leads.view")) redirect("/dashboard");
+  const assignedCategories = session.role === "STAFF"
+    ? (await db.select({ category: userLeadCategories.category }).from(userLeadCategories).where(eq(userLeadCategories.userId, session.userId))).map((row) => row.category)
+    : null;
 
   const params = await searchParams;
   const filterState = new URLSearchParams();
@@ -298,6 +302,10 @@ async function LeadsContent({
   const queryStatuses = ["OPEN", "CLOSED", "NONE"] as const;
   const selectedQueryStatus = queryStatuses.find((status) => status === params.queryStatus);
   const conditions = [isNull(leads.deletedAt)];
+  if (assignedCategories) {
+    if (assignedCategories.length) conditions.push(inArray(leads.category, assignedCategories));
+    else conditions.push(sql`false`);
+  }
 
   if (selectedMarket) conditions.push(eq(leads.market, selectedMarket));
   if (selectedPackageId) conditions.push(eq(leads.packageId, selectedPackageId));
