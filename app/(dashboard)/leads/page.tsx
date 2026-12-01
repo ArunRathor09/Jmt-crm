@@ -529,26 +529,32 @@ async function LeadsContent({
     >
       <div className="workspace-page leads-workspace flex flex-col gap-2 overflow-hidden">
         <LeadAutoRefresh />
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Leads</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Manage departments, user assigned, pipeline stages, and follow-ups.
-            </p>
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 px-4 py-2.5 shadow-sm shadow-primary/[0.03]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/15 bg-primary/10 text-primary">
+              <Users className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">Sales workspace</p>
+              <h1 className="text-xl font-semibold tracking-tight">Leads</h1>
+              <p className="hidden text-xs text-muted-foreground sm:block">
+                Manage ownership, pipeline stages, and follow-ups.
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {can(session.role, "leads.create") && (
               <>
                 <Link
                   href="/leads/add"
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md sm:text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   Add lead
                 </Link>
                 <Link
                   href="/leads/add#csv-import"
-                  className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium transition-colors hover:bg-accent"
+                  className="inline-flex h-9 items-center gap-2 rounded-xl border bg-background px-3.5 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-accent sm:text-sm"
                 >
                   <Upload className="h-4 w-4" />
                   Import

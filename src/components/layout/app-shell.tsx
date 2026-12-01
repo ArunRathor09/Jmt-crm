@@ -54,13 +54,6 @@ export function AppShell({
       (item.href !== "/leads/add" || can(role, "leads.create")) &&
       (item.href !== "/users" || role === "SUPER_ADMIN"),
   );
-  const activePage = visibleNavItems.find((item) =>
-    item.href === "/leads"
-      ? pathname === item.href ||
-        (pathname.startsWith(`${item.href}/`) && !pathname.startsWith("/leads/add"))
-      : pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
-  const ActivePageIcon = activePage?.icon ?? LayoutDashboard;
   const matchingNavItems = visibleNavItems.filter((item) =>
     item.label.toLowerCase().includes(search.toLowerCase()),
   );
@@ -125,6 +118,16 @@ export function AppShell({
           onClick={() => setMobileOpenPath(null)}
         />
       )}
+      <button
+        type="button"
+        onClick={() => setMobileOpenPath(pathname)}
+        className="fixed left-3 top-3 z-30 grid h-10 w-10 place-items-center rounded-xl border bg-card shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+        aria-label="Open sidebar"
+        aria-controls="primary-navigation"
+        aria-expanded={mobileOpen}
+      >
+        <Menu className="h-4 w-4" />
+      </button>
       <aside
         id="primary-navigation"
         onMouseEnter={() => setSidebarHovered(true)}
@@ -138,24 +141,24 @@ export function AppShell({
             setSidebarFocused(false);
           }
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-gradient-to-b from-sidebar via-sidebar to-sidebar/95 text-sidebar-foreground shadow-2xl shadow-slate-950/15 transition-[width,transform] duration-300 ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden border-r border-sidebar-border/70 bg-gradient-to-b from-sidebar via-sidebar to-sidebar/95 text-sidebar-foreground shadow-2xl shadow-slate-950/20 transition-[width,transform] duration-300 ease-in-out ${
           collapsed ? "w-[72px]" : "w-[260px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        <div className="flex h-[76px] items-center gap-3 border-b border-sidebar-border/70 px-3.5">
-          <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/70 bg-white shadow-md shadow-black/10 ring-1 ring-black/5">
+        <div className="relative flex h-[76px] shrink-0 items-center gap-3 px-3.5">
+          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-lg shadow-black/20 ring-1 ring-white/10">
             <Image
               src="/assets/logo.svg"
               alt="JMT"
-              width={40}
-              height={40}
-              className="h-10 w-10 object-contain"
+              width={36}
+              height={36}
+              className="h-9 w-9 object-contain"
               priority
             />
           </div>
           {!collapsed && <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight">JMT CRM</p>
-            <p className="mt-0.5 truncate text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground/55">Workspace</p>
+            <p className="mt-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">Sales workspace</p>
           </div>}
           <button
             type="button"
@@ -167,12 +170,30 @@ export function AppShell({
           </button>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-2.5 py-5">
+        <nav aria-label="Primary navigation" className="relative flex-1 space-y-1 overflow-y-auto px-2.5 py-4">
           {!collapsed && (
-            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-sidebar-foreground/40">
-              Main menu
-            </p>
+            <div className="mb-3 flex items-center gap-2 px-3">
+              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_8px] shadow-sidebar-primary/40" />
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-sidebar-foreground/40">
+                Workspace
+              </p>
+            </div>
           )}
+          <button
+            type="button"
+            data-command-trigger
+            aria-label="Open page navigation"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={openPalette}
+            className={`group flex h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] text-sidebar-foreground/65 transition-all duration-200 hover:border-sidebar-border/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground ${collapsed ? "justify-center" : ""}`}
+            title={collapsed ? "Search pages" : undefined}
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sidebar-accent/45 transition-colors group-hover:bg-sidebar-primary/10 group-hover:text-sidebar-primary">
+              <Search className="h-[17px] w-[17px]" aria-hidden="true" />
+            </span>
+            {!collapsed && <span className="truncate">Search pages</span>}
+            {!collapsed && <kbd className="ml-auto rounded border border-sidebar-border px-1.5 py-0.5 font-mono text-[9px] text-sidebar-foreground/50">Ctrl K</kbd>}
+          </button>
           {visibleNavItems.map((item) => {
             const active =
               item.href === "/leads"
@@ -187,13 +208,14 @@ export function AppShell({
                 onClick={() => setMobileOpenPath(null)}
                 title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] transition-all duration-200 ${
+                className={`group relative flex h-11 items-center gap-3 rounded-xl border px-3 text-[13px] transition-all duration-200 ${
                   active
-                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-md shadow-black/5 ring-1 ring-inset ring-sidebar-border/80"
-                    : "text-sidebar-foreground/65 hover:translate-x-0.5 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+                    ? "border-sidebar-border/80 bg-gradient-to-r from-sidebar-accent via-sidebar-accent/85 to-sidebar-accent/40 font-semibold text-sidebar-accent-foreground shadow-lg shadow-black/10"
+                    : "border-transparent text-sidebar-foreground/65 hover:translate-x-0.5 hover:border-sidebar-border/60 hover:bg-sidebar-accent/40 hover:text-sidebar-accent-foreground"
                 } ${collapsed ? "justify-center" : ""}`}
               >
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${active ? "bg-sidebar-primary/10 text-sidebar-primary" : "text-sidebar-foreground/65 group-hover:text-sidebar-accent-foreground"}`}>
+                {active && <span aria-hidden="true" className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary shadow-[0_0_10px] shadow-sidebar-primary/50" />}
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-all ${active ? "bg-sidebar-primary/15 text-sidebar-primary shadow-inner shadow-sidebar-primary/10" : "text-sidebar-foreground/65 group-hover:bg-sidebar-accent group-hover:text-sidebar-accent-foreground"}`}>
                   <Icon className="h-[17px] w-[17px] transition-transform group-hover:scale-105" />
                 </span>
                 {!collapsed && <span className="truncate">{item.label}</span>}
@@ -205,11 +227,36 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="border-t border-sidebar-border/70 p-3">
+        <div className="space-y-2.5 p-3">
+          <div className={`flex items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}>
+            <ThemeToggle />
+            {!collapsed && <span className="text-xs font-medium text-sidebar-foreground/65">Appearance</span>}
+          </div>
+          <div
+            role="group"
+            aria-label={`Signed in as ${userName}, ${role.replaceAll("_", " ")}`}
+            title={`${userName} · JMT ${role.replaceAll("_", " ")}`}
+            className={`flex min-h-12 items-center gap-2.5 rounded-xl bg-gradient-to-br from-sidebar-accent/70 to-sidebar-accent/25 p-2.5 ring-1 ring-inset ring-sidebar-border/70 ${collapsed ? "justify-center" : ""}`}
+          >
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sidebar-primary to-sidebar-primary/70 text-[10px] font-bold text-sidebar-primary-foreground shadow-md shadow-black/20 ring-2 ring-sidebar/80"
+            >
+              {userInitials}
+            </span>
+            {!collapsed && (
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-semibold">{userName}</span>
+                <span className="mt-0.5 block truncate text-[9px] font-semibold uppercase tracking-[0.1em] text-sidebar-primary">
+                  JMT CRM · {role.replaceAll("_", " ")}
+                </span>
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => void logoutAction()}
-            className={`flex h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] font-medium text-sidebar-foreground/65 transition-all hover:border-destructive/15 hover:bg-destructive/10 hover:text-destructive ${collapsed ? "justify-center" : ""}`}
+            className={`flex h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] font-medium text-sidebar-foreground/60 transition-all hover:bg-destructive/10 hover:text-red-300 ${collapsed ? "justify-center" : ""}`}
             aria-label="Sign out"
             title={collapsed ? "Sign out" : undefined}
           >
@@ -220,71 +267,7 @@ export function AppShell({
       </aside>
 
       <div className={`transition-[padding] duration-300 ease-in-out ${collapsed ? "lg:pl-[72px]" : "lg:pl-[260px]"}`}>
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/70 bg-background/90 px-3 shadow-sm shadow-slate-950/[0.04] backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-6">
-          <button
-            type="button"
-            onClick={() => setMobileOpenPath(pathname)}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border bg-card shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
-            aria-label="Open sidebar"
-            aria-controls="primary-navigation"
-            aria-expanded={mobileOpen}
-          >
-            <Menu className="h-4 w-4" />
-          </button>
-          <div className="hidden min-w-0 shrink-0 items-center gap-2.5 lg:flex">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/15 bg-primary/10 text-primary shadow-sm">
-              <ActivePageIcon className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 leading-tight">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                JMT CRM
-              </p>
-              <p className="max-w-36 truncate text-sm font-semibold">
-                {activePage?.label ?? "Workspace"}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            data-command-trigger
-            aria-label="Open page navigation"
-            aria-keyshortcuts="Control+K Meta+K"
-            className="group flex h-10 min-w-0 max-w-2xl flex-1 items-center gap-2.5 rounded-xl border border-border/80 bg-card/70 px-2.5 text-sm text-muted-foreground shadow-sm transition-all hover:border-primary/35 hover:bg-card hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
-            onClick={openPalette}
-          >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-muted/80 transition-colors group-hover:bg-primary/10 group-hover:text-primary">
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-            <span className="truncate text-left">Search pages and navigate</span>
-            <span className="ml-auto hidden shrink-0 items-center gap-1.5 sm:flex">
-              <span className="text-[10px] text-muted-foreground/70">Quick access</span>
-              <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                Ctrl K
-              </kbd>
-            </span>
-          </button>
-          <ThemeToggle />
-          <div
-            role="group"
-            aria-label={`Signed in as ${userName}, ${role.replaceAll("_", " ")}`}
-            className="flex shrink-0 items-center gap-2 rounded-xl border border-border/80 bg-card/80 p-1.5 shadow-sm transition-colors hover:bg-card"
-            title={userName}
-          >
-            <div
-              aria-hidden="true"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-primary/75 text-xs font-semibold text-primary-foreground ring-2 ring-background shadow-sm"
-            >
-              {userInitials}
-            </div>
-            <div className="hidden min-w-0 pr-2 sm:block">
-              <p className="max-w-36 truncate text-xs font-semibold leading-4">{userName}</p>
-              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                {role.replaceAll("_", " ")}
-              </p>
-            </div>
-          </div>
-        </header>
-        <main className="min-h-[calc(100vh-4rem)] p-[clamp(1rem,2vw,2rem)]">{children}</main>
+        <main className="min-h-screen p-[clamp(1rem,2vw,2rem)] pt-14 lg:pt-[clamp(1rem,2vw,2rem)]">{children}</main>
       </div>
 
       {paletteOpen && (
