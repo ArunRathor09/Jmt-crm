@@ -6,6 +6,8 @@ import { userLeadCategories, users } from "@/src/db/schema";
 import { createUserAction, resetUserPasswordAction, updateUserAccessAction } from "@/src/features/users/actions";
 import { getSession } from "@/src/lib/auth/session";
 
+export const instant = false;
+
 const categoryOptions = [
   { value: "TICKET", label: "Ticket" },
   { value: "VISA", label: "Visa" },

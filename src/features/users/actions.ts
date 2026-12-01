@@ -10,7 +10,10 @@ import { accountsSecurity, auditLogs, sessions, userLeadCategories, users } from
 import { getSession } from "@/src/lib/auth/session";
 
 const categories = ["TICKET", "VISA", "HOLIDAY"] as const;
-const usernameSchema = z.string().trim().min(3).max(100).regex(/^[a-zA-Z0-9._-]+$/);
+const usernameSchema = z.string().trim().min(3).max(100).regex(
+  /^[a-zA-Z0-9._-]+$/,
+  "Username can only contain letters, numbers, periods, underscores, and hyphens.",
+);
 const passwordSchema = z.string().min(12).max(128)
   .regex(/[a-z]/, "Use at least one lowercase letter.")
   .regex(/[A-Z]/, "Use at least one uppercase letter.")
