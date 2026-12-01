@@ -181,21 +181,6 @@ export function AppShell({
               </p>
             </div>
           )}
-          <button
-            type="button"
-            data-command-trigger
-            aria-label="Open page navigation"
-            aria-keyshortcuts="Control+K Meta+K"
-            onClick={openPalette}
-            className={`group flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[13px] text-sidebar-foreground/65 transition-all duration-200 hover:bg-sidebar-accent/65 hover:text-sidebar-accent-foreground hover:shadow-lg hover:shadow-black/10 ${collapsed ? "justify-center" : ""}`}
-            title={collapsed ? "Search pages" : undefined}
-          >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sidebar-accent/45 transition-colors group-hover:bg-sidebar-primary/10 group-hover:text-sidebar-primary">
-              <Search className="h-[17px] w-[17px]" aria-hidden="true" />
-            </span>
-            {!collapsed && <span className="truncate">Search pages</span>}
-            {!collapsed && <kbd className="ml-auto rounded-md bg-sidebar-accent/70 px-1.5 py-0.5 font-mono text-[9px] text-sidebar-foreground/55">Ctrl K</kbd>}
-          </button>
           {visibleNavItems.map((item) => {
             const active =
               item.href === "/leads"
