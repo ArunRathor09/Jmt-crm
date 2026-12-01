@@ -42,7 +42,6 @@ import { LeadEditDialog } from "@/src/features/leads/lead-edit-dialog";
 import { LeadsFilterForm } from "@/src/features/leads/leads-filter-form";
 import { assignLeadAction } from "@/src/features/leads/actions";
 import { formatDate } from "@/src/features/leads/format";
-import { leadMarketSchema } from "@/src/features/leads/schemas";
 import { can } from "@/src/lib/auth/rbac";
 import { getSession } from "@/src/lib/auth/session";
 import { z } from "zod";
@@ -54,7 +53,6 @@ type LeadPageQuery = {
   priority?: string;
   assignee?: string;
   queryStatus?: string;
-  market?: string;
   packageId?: string;
   dateRange?: string;
   fromDate?: string;
@@ -160,7 +158,6 @@ function LeadPagination({
       "priority",
       "assignee",
       "queryStatus",
-      "market",
       "packageId",
       "dateRange",
       "fromDate",
@@ -280,8 +277,6 @@ async function LeadsContent({
     if (value) filterState.set(key, value);
   }
   const search = params.q?.trim().slice(0, 100) ?? "";
-  const parsedMarket = leadMarketSchema.safeParse(params.market);
-  const selectedMarket = parsedMarket.success ? parsedMarket.data : undefined;
   const parsedPackageId = z.uuid().safeParse(params.packageId);
   const selectedPackageId = parsedPackageId.success ? parsedPackageId.data : "";
 
@@ -308,7 +303,6 @@ async function LeadsContent({
     else conditions.push(sql`false`);
   }
 
-  if (selectedMarket) conditions.push(eq(leads.market, selectedMarket));
   if (selectedPackageId) conditions.push(eq(leads.packageId, selectedPackageId));
   if (selectedDateRange) {
     const dateBounds = getLeadDateBounds(
@@ -367,19 +361,11 @@ async function LeadsContent({
     );
   }
 
-  const [countResult, departmentCounts, activeUserRows, packageOptions] = await Promise.all([
+  const [countResult, activeUserRows, packageOptions] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(leads)
       .where(and(...conditions)),
-    db
-      .select({
-        market: leads.market,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(leads)
-      .where(isNull(leads.deletedAt))
-      .groupBy(leads.market),
     db
       .select({
         id: usersTable.id,
@@ -416,8 +402,6 @@ async function LeadsContent({
       email: leads.email,
       company: leads.company,
       city: leads.city,
-      market: leads.market,
-      serviceType: leads.serviceType,
       status: leads.status,
       priority: leads.priority,
       category: leads.category,
@@ -429,7 +413,7 @@ async function LeadsContent({
     .from(leads)
     .leftJoin(usersTable, eq(leads.assignedTo, usersTable.id))
     .where(and(...conditions))
-    .orderBy(desc(leads.updatedAt), desc(leads.id))
+    .orderBy(desc(leads.createdAt), desc(leads.id))
     .limit(LEADS_PER_PAGE)
     .offset((page - 1) * LEADS_PER_PAGE);
 
@@ -482,30 +466,6 @@ async function LeadsContent({
           .orderBy(leadQueries.leadId, desc(leadQueries.assignedAt));
   const latestQueryByLead = new Map(latestQueries.map((query) => [query.leadId, query]));
 
-  const departmentCountByMarket = new Map(
-    departmentCounts.map(({ market, count }) => [market, count]),
-  );
-  const departmentHref = (market?: "DOMESTIC" | "INTERNATIONAL") => {
-    const query = new URLSearchParams();
-    for (const key of [
-      "q",
-      "category",
-      "status",
-      "priority",
-      "assignee",
-      "queryStatus",
-      "packageId",
-      "dateRange",
-      "fromDate",
-      "toDate",
-    ] as const) {
-      const value = params[key];
-      if (value) query.set(key, value);
-    }
-    if (market) query.set("market", market);
-    const queryString = query.toString();
-    return queryString ? `/leads?${queryString}#lead-summary` : "/leads#lead-summary";
-  };
   const canEditLeads = can(session.role, "leads.edit");
   const canDeleteLeads = can(session.role, "leads.delete");
   const canExportLeads = can(session.role, "leads.export");
@@ -585,43 +545,11 @@ async function LeadsContent({
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/75 p-1.5 shadow-sm">
-            <nav aria-label="Lead departments" className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/70 p-1">
-              {[
-                {
-                  label: "All leads",
-                  href: departmentHref(),
-                  selected: !selectedMarket,
-                },
-                {
-                  label: "Domestic",
-                  href: departmentHref("DOMESTIC"),
-                  selected: selectedMarket === "DOMESTIC",
-                  count: departmentCountByMarket.get("DOMESTIC") ?? 0,
-                },
-                {
-                  label: "International",
-                  href: departmentHref("INTERNATIONAL"),
-                  selected: selectedMarket === "INTERNATIONAL",
-                  count: departmentCountByMarket.get("INTERNATIONAL") ?? 0,
-                },
-              ].map((department) => (
-                <Link
-                  key={department.label}
-                  href={department.href}
-                  aria-current={department.selected ? "page" : undefined}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all ${
-                    department.selected
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-background hover:text-foreground"
-                  }`}
-                >
-                  {department.label}
-                  {"count" in department && (
-                    <span className="tabular-nums opacity-75">{department.count}</span>
-                  )}
-                </Link>
-              ))}
-            </nav>
+            <div className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/70 p-1">
+              <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm">
+                <Users className="h-3.5 w-3.5" /> All leads <span className="tabular-nums opacity-75">{totalLeads}</span>
+              </span>
+            </div>
             <button
               type="submit"
               form="leads-filter-form"
@@ -639,7 +567,6 @@ async function LeadsContent({
             action="/leads#lead-summary"
             className="scrollbar-hidden overflow-x-auto rounded-xl border border-border/80 bg-background/75 shadow-inner"
           >
-            {selectedMarket && <input type="hidden" name="market" value={selectedMarket} />}
             <div className="flex w-max min-w-full flex-nowrap items-center gap-2 p-2">
               <div className="relative w-[220px] shrink-0">
                 <Search
@@ -746,9 +673,7 @@ async function LeadsContent({
                 selectedToDate) && (
                 <Link
                   href={
-                    selectedMarket
-                      ? `/leads?market=${selectedMarket}#lead-summary`
-                      : "/leads#lead-summary"
+                  "/leads#lead-summary"
                   }
                   className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground"
                 >
@@ -760,7 +685,7 @@ async function LeadsContent({
         </div>
 
         <div className="isolate min-h-0 flex-1 overflow-auto overscroll-contain">
-          <table className="w-full min-w-[1450px] border-separate border-spacing-0 text-left text-sm">
+          <table className="w-full min-w-[1320px] border-separate border-spacing-0 text-left text-sm">
             <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 {canSelectLeads && (
@@ -772,7 +697,6 @@ async function LeadsContent({
                 <th className={`sticky top-0 z-40 w-[140px] min-w-[140px] border-r bg-muted px-2 py-3 font-semibold sm:w-[220px] sm:min-w-[220px] sm:px-4 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>Lead name</th>
                 <th className="sticky top-0 z-30 min-w-[150px] bg-muted px-4 py-3 font-semibold">Phone</th>
                 <th className="sticky top-0 z-30 min-w-[210px] bg-muted px-4 py-3 font-semibold">Email</th>
-                <th className="sticky top-0 z-30 min-w-[150px] bg-muted px-4 py-3 font-semibold">Department</th>
                 <th className="sticky top-0 z-30 min-w-[120px] bg-muted px-4 py-3 font-semibold">Category</th>
                 <th className="sticky top-0 z-30 min-w-[210px] bg-muted px-4 py-3 font-semibold">User Assigned</th>
                 <th className="sticky top-0 z-30 min-w-[200px] bg-muted px-4 py-3 font-semibold">Query</th>
@@ -794,10 +718,6 @@ async function LeadsContent({
                       ),
                     )
                   : null;
-                const departmentLabel =
-                  lead.market === "INTERNATIONAL"
-                    ? `International${lead.serviceType ? ` · ${lead.serviceType === "VISA" ? "Visa" : "Travel"}` : ""}`
-                    : "Domestic";
                 const hasBeenUpdated = lead.updatedAt.getTime() > lead.createdAt.getTime();
                 const eligibleAssignees = activeUsers.filter((user) =>
                   user.role !== "STAFF" ||
@@ -846,11 +766,6 @@ async function LeadsContent({
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex rounded-full border bg-background px-2.5 py-1 text-xs font-medium">
-                        {departmentLabel}
-                      </span>
                     </td>
                     <td className="px-4 py-3.5">
                       {lead.category ? (
@@ -977,10 +892,10 @@ async function LeadsContent({
               })}
               {leadRows.length === 0 && (
                 <tr>
-                  <td colSpan={10 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
+                  <td colSpan={9 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
                     <p className="font-medium">No leads found</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Adjust the filters or choose another department.
+                      Adjust the filters or import a CSV to add new leads.
                     </p>
                   </td>
                 </tr>

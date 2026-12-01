@@ -12,10 +12,8 @@ const initialState: LeadImportState = {
 };
 
 export function LeadImportForm({
-  market,
   packages,
 }: {
-  market: "DOMESTIC" | "INTERNATIONAL";
   packages: { id: string; name: string; price: number }[];
 }) {
   const [state, formAction, pending] = useActionState(importLeadsAction, initialState);
@@ -39,7 +37,6 @@ export function LeadImportForm({
         </div>
       </summary>
       <form action={formAction} className="space-y-5 px-5 py-5 sm:px-7">
-        <input type="hidden" name="market" value={market} />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(16rem,0.8fr)]">
           <label className="flex min-h-32 cursor-pointer flex-col justify-center rounded-xl border border-dashed bg-muted/10 p-4 transition-colors hover:border-primary/50 hover:bg-primary/[0.03]">
             <span className="flex items-center gap-2 text-sm font-semibold">
@@ -86,12 +83,11 @@ export function LeadImportForm({
             </a>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Meta lead exports (CSV or tab-separated) are supported. Name/Full Name and
-          Phone/Phone Number are required. Optional Category values: Ticket, Visa, or Holiday.
-          Other columns are saved in the lead details.
-          Packages are matched within the selected {market.toLowerCase()} category.
-        </p>
+        <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.04] px-4 py-3 text-xs leading-5 text-muted-foreground">
+          <p className="font-semibold text-foreground">Only new leads are added</p>
+          <p className="mt-0.5">Meta CSV and tab-separated files are supported. Name and phone are required. Leads already in CRM or repeated in this file are skipped by phone number; valid new rows are imported.</p>
+          <p>Optional category values: Ticket, Visa, or Holiday. Other columns are saved in lead details.</p>
+        </div>
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
           <button
             type="submit"
@@ -107,10 +103,18 @@ export function LeadImportForm({
               {state.error}
             </p>
           )}
-          {state.imported > 0 && (
+          {(state.imported > 0 || state.skipped > 0) && (
             <p role="status" className="flex items-center gap-2 text-sm text-emerald-700">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Imported {state.imported} leads; skipped {state.skipped}.
+              {state.imported > 0
+                ? `Imported ${state.imported} new ${state.imported === 1 ? "lead" : "leads"}`
+                : "No new leads to import"}
+              ; skipped {state.skipped} existing, repeated, or invalid {state.skipped === 1 ? "row" : "rows"}.
+              {state.imported > 0 && (
+                <a href="/leads" className="ml-2 font-semibold underline underline-offset-2">
+                  View the newest leads
+                </a>
+              )}
             </p>
           )}
         </div>

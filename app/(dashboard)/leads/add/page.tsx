@@ -5,24 +5,15 @@ import { db } from "@/src/db";
 import { leadSources, packages } from "@/src/db/schema";
 import { LeadCreateForm } from "@/src/features/leads/lead-create-form";
 import { LeadImportForm } from "@/src/features/leads/lead-import-form";
-import { leadMarketSchema } from "@/src/features/leads/schemas";
 import { can } from "@/src/lib/auth/rbac";
 import { getSession } from "@/src/lib/auth/session";
 
 export const instant = false;
 
-export default async function AddLeadPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ market?: string }>;
-}) {
+export default async function AddLeadPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "leads.create")) redirect("/leads");
-
-  const params = await searchParams;
-  const parsedMarket = leadMarketSchema.safeParse(params.market);
-  const market = parsedMarket.success ? parsedMarket.data : "DOMESTIC";
 
   const [sources, availablePackages] = await Promise.all([
     db
@@ -41,8 +32,6 @@ export default async function AddLeadPage({
       .where(and(eq(packages.status, "ACTIVE"), isNull(packages.deletedAt)))
       .orderBy(asc(packages.name)),
   ]);
-  const importPackages = availablePackages.filter((item) => item.category === market);
-
   return (
     <div className="workspace-page space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -61,11 +50,10 @@ export default async function AddLeadPage({
       </div>
 
       <LeadCreateForm
-        initialMarket={market}
         sources={sources}
         packages={availablePackages}
       />
-      <LeadImportForm market={market} packages={importPackages} />
+      <LeadImportForm packages={availablePackages} />
     </div>
   );
 }

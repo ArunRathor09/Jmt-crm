@@ -24,7 +24,6 @@ import {
   createLeadSchema,
   leadCategorySchema,
   parseLeadCategory,
-  leadMarketSchema,
   leadStatusSchema,
 } from "./schemas";
 import { readCsvSourceData, readManualSourceData } from "./source-fields";
@@ -105,16 +104,13 @@ function parseLeadStatus(value: string) {
   return parsed.success ? parsed.data : "NEW";
 }
 
-function parseLeadServiceType(value: string, market: "DOMESTIC" | "INTERNATIONAL") {
-  const normalized = value.trim().toUpperCase().replace(/[\s-]+/g, "_");
-  if (normalized.includes("VISA")) return "VISA" as const;
-  if (normalized.includes("TRAVEL") || normalized.includes("HOLIDAY")) return "TRAVEL" as const;
-  return market === "INTERNATIONAL" ? ("TRAVEL" as const) : undefined;
-}
-
 function parseBudget(value: string) {
   const normalized = value.trim().replace(/^(?:₹|INR)\s*/i, "").replace(/,/g, "");
   return /^\d+$/.test(normalized) ? normalized : "";
+}
+
+function normalizePhoneForDedupe(value: string) {
+  return value.replace(/\D/g, "");
 }
 
 async function validateLeadReferences(draft: LeadDraft) {
@@ -144,14 +140,13 @@ async function validateLeadReferences(draft: LeadDraft) {
       .where(
         and(
           eq(packages.id, packageId),
-          eq(packages.category, draft.market),
           eq(packages.status, "ACTIVE"),
           isNull(packages.deletedAt),
         ),
       )
       .limit(1);
     if (!selectedPackage) {
-      return { error: "Choose an active package from this category." as const };
+      return { error: "Choose an active package." as const };
     }
     packageId = selectedPackage.id;
     packagePrice = selectedPackage.price;
@@ -171,8 +166,8 @@ async function insertLead(draft: LeadDraft, userId: string) {
       name: draft.name,
       phone: draft.phone,
       alternatePhone: draft.alternatePhone,
-      market: draft.market,
-      serviceType: draft.market === "INTERNATIONAL" ? draft.serviceType ?? "TRAVEL" : null,
+      market: "DOMESTIC",
+      serviceType: null,
       category: draft.category ?? null,
       email: draft.email,
       company: draft.company,
@@ -223,8 +218,6 @@ export async function createLeadAction(
     name: formData.get("name"),
     phone: formData.get("phone"),
     alternatePhone: formData.get("alternatePhone"),
-    market: formData.get("market"),
-    serviceType: formData.get("serviceType"),
     category: formData.get("category"),
     email: formData.get("email"),
     company: formData.get("company"),
@@ -739,11 +732,6 @@ export async function importLeadsAction(
 
   const file = formData.get("file");
   const defaultPackageId = formData.get("defaultPackageId");
-  const parsedMarket = leadMarketSchema.safeParse(formData.get("market"));
-  if (!parsedMarket.success) {
-    return { ...initialImportState, error: "Choose Domestic or International leads." };
-  }
-  const market = parsedMarket.data;
   if (!(file instanceof File) || file.size === 0) {
     return { ...initialImportState, error: "Choose a CSV file to import." };
   }
@@ -799,7 +787,6 @@ export async function importLeadsAction(
       .where(
         and(
           eq(packages.status, "ACTIVE"),
-          eq(packages.category, market),
           isNull(packages.deletedAt),
         ),
       ),
@@ -818,7 +805,7 @@ export async function importLeadsAction(
   if (defaultPackageId && !defaultPackage) {
     return {
       ...initialImportState,
-      error: "Choose an active package from the selected category.",
+      error: "Choose an active package.",
     };
   }
   const packagePriceById = new Map(
@@ -880,11 +867,6 @@ export async function importLeadsAction(
         "alternatephone",
         "whatsappnumber",
       ]),
-      market,
-      serviceType: parseLeadServiceType(
-        cellAtAny(row, headerIndexes, ["service", "servicetype", "department"]),
-        market,
-      ),
       category: category.category,
       email: cellAtAny(row, headerIndexes, ["email", "emailaddress"]),
       company: cellAt(row, headerIndexes, "company"),
@@ -913,16 +895,42 @@ export async function importLeadsAction(
       addError(`Row ${rowNumber}: Next Follow-up must be an ISO date/time with timezone.`);
       continue;
     }
-    if (seenPhones.has(parsed.data.phone)) {
+    const normalizedPhone = normalizePhoneForDedupe(parsed.data.phone);
+    if (seenPhones.has(normalizedPhone)) {
       addError(`Row ${rowNumber}: Phone number is repeated in this CSV.`);
       continue;
     }
 
-    seenPhones.add(parsed.data.phone);
+    seenPhones.add(normalizedPhone);
     validRows.push({ rowNumber, draft: parsed.data });
   }
 
-  if (validRows.length === 0) {
+  const existingPhoneRows = validRows.length
+    ? await db
+        .select({ phone: leads.phone })
+        .from(leads)
+        .where(and(
+          isNull(leads.deletedAt),
+          inArray(
+            sql<string>`regexp_replace(coalesce(${leads.phone}, ''), '[^0-9]', '', 'g')`,
+            [...new Set(validRows.map(({ draft }) => normalizePhoneForDedupe(draft.phone)))],
+          ),
+        ))
+    : [];
+  const existingPhones = new Set(
+    existingPhoneRows.map(({ phone }) => normalizePhoneForDedupe(phone ?? "")),
+  );
+  const newRows = validRows.filter(({ draft, rowNumber }) => {
+    const normalizedPhone = normalizePhoneForDedupe(draft.phone);
+    if (existingPhones.has(normalizedPhone)) {
+      addError(`Row ${rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
+      return false;
+    }
+    existingPhones.add(normalizedPhone);
+    return true;
+  });
+
+  if (newRows.length === 0) {
     return {
       error: null,
       imported: 0,
@@ -934,12 +942,12 @@ export async function importLeadsAction(
   const createdRows = await db
     .insert(leads)
     .values(
-      validRows.map(({ draft }) => ({
+      newRows.map(({ draft }, index) => ({
         name: draft.name,
         phone: draft.phone,
         alternatePhone: draft.alternatePhone,
-        market: draft.market,
-        serviceType: draft.market === "INTERNATIONAL" ? draft.serviceType ?? "TRAVEL" : null,
+        market: "DOMESTIC",
+        serviceType: null,
         category: draft.category ?? null,
         email: draft.email,
         company: draft.company,
@@ -952,16 +960,17 @@ export async function importLeadsAction(
         status: draft.status,
         priority: draft.priority,
         createdBy: session.userId,
+        createdAt: new Date(Date.now() + index),
       })),
     )
     .onConflictDoNothing()
     .returning({ id: leads.id, phone: leads.phone });
 
-  const validByPhone = new Map(validRows.map((entry) => [entry.draft.phone, entry]));
+  const validByPhone = new Map(newRows.map((entry) => [entry.draft.phone, entry]));
   const createdPhones = new Set(createdRows.map((created) => created.phone));
-  for (const entry of validRows) {
+  for (const entry of newRows) {
     if (!createdPhones.has(entry.draft.phone)) {
-      addError(`Row ${entry.rowNumber}: A lead with this phone number already exists.`);
+      addError(`Row ${entry.rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
     }
   }
 

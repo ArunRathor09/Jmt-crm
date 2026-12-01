@@ -76,8 +76,6 @@ export default async function LeadDetailsPage({
       company: leads.company,
       description: leads.description,
       sourceData: leads.sourceData,
-      market: leads.market,
-      serviceType: leads.serviceType,
       category: leads.category,
       city: leads.city,
       state: leads.state,
@@ -291,14 +289,6 @@ export default async function LeadDetailsPage({
                 }
               />
               <DetailItem label="Lead source" value={lead.sourceName} />
-              <DetailItem
-                label="Department"
-                value={
-                  lead.market === "INTERNATIONAL"
-                    ? `International${lead.serviceType ? ` · ${lead.serviceType === "VISA" ? "Visa" : "Travel"}` : ""}`
-                    : "Domestic"
-                }
-              />
               <DetailItem
                 label="Category"
                 value={

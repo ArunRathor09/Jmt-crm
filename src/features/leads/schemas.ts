@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-export const leadMarkets = ["DOMESTIC", "INTERNATIONAL"] as const;
-export const leadMarketSchema = z.enum(leadMarkets);
-export const leadServiceTypes = ["TRAVEL", "VISA"] as const;
-export const leadServiceTypeSchema = z.enum(leadServiceTypes);
 export const leadCategories = ["TICKET", "VISA", "HOLIDAY"] as const;
 export const leadCategorySchema = z.enum(leadCategories);
 export const leadStatusValues = [
@@ -43,9 +39,8 @@ const optionalText = (max: number) =>
 
 export const createLeadSchema = z.object({
   name: z.string().trim().min(1, "Enter the lead name").max(150),
-  phone: z.string().trim().min(7, "Enter a valid phone number").max(20),
-  market: leadMarketSchema.default("DOMESTIC"),
-  serviceType: z.preprocess(blankToUndefined, leadServiceTypeSchema.optional()),
+  phone: z.string().trim().min(7, "Enter a valid phone number").max(20)
+    .refine((value) => value.replace(/\D/g, "").length >= 7, "Enter at least 7 digits for the phone number"),
   category: z.preprocess(blankToUndefined, leadCategorySchema.optional()),
   alternatePhone: z.preprocess(
     blankToUndefined,

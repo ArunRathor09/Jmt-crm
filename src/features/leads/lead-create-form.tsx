@@ -7,13 +7,9 @@ import { useActionState } from "react";
 import { createLeadAction, type LeadActionState } from "./actions";
 import { getLeadQuestionFields } from "./source-fields";
 import type {
-  leadMarkets,
-  leadServiceTypes,
   leadStatusValues,
 } from "./schemas";
 
-type Market = (typeof leadMarkets)[number];
-type ServiceType = (typeof leadServiceTypes)[number];
 type Status = (typeof leadStatusValues)[number];
 
 const initialState: LeadActionState = { error: null, success: false };
@@ -31,20 +27,15 @@ const statuses: { value: Status; label: string }[] = [
 ];
 
 export function LeadCreateForm({
-  initialMarket,
   sources,
   packages,
 }: {
-  initialMarket: Market;
   sources: { id: string; name: string }[];
   packages: { id: string; name: string; price: number; category: string | null }[];
 }) {
   const [state, formAction, pending] = useActionState(createLeadAction, initialState);
-  const [market, setMarket] = useState(initialMarket);
-  const [serviceType, setServiceType] = useState<ServiceType>("TRAVEL");
   const [packageId, setPackageId] = useState("");
-  const availablePackages = packages.filter((item) => item.category === market);
-  const selectedPackage = availablePackages.find((item) => item.id === packageId);
+  const selectedPackage = packages.find((item) => item.id === packageId);
   const questionFields = getLeadQuestionFields(selectedPackage?.name);
 
   return (
@@ -83,45 +74,6 @@ export function LeadCreateForm({
               </select>
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
-              Department
-              <select
-                name="market"
-                value={market}
-                onChange={(event) => {
-                  const nextMarket =
-                    event.target.value === "INTERNATIONAL" ? "INTERNATIONAL" : "DOMESTIC";
-                  setMarket(nextMarket);
-                  setServiceType("TRAVEL");
-                  setPackageId("");
-                }}
-                className={fieldClassName}
-              >
-                <option value="DOMESTIC">Domestic</option>
-                <option value="INTERNATIONAL">International</option>
-              </select>
-            </label>
-            {market === "INTERNATIONAL" ? (
-              <label className="grid gap-1.5 text-sm font-medium">
-                International service
-                <select
-                  name="serviceType"
-                  required
-                  value={serviceType}
-                  onChange={(event) =>
-                    setServiceType(
-                      event.target.value === "VISA" ? "VISA" : ("TRAVEL" as ServiceType),
-                    )
-                  }
-                  className={fieldClassName}
-                >
-                  <option value="TRAVEL">Travel</option>
-                  <option value="VISA">Visa</option>
-                </select>
-              </label>
-            ) : (
-              <input type="hidden" name="serviceType" value="" />
-            )}
-            <label className="grid gap-1.5 text-sm font-medium">
               Package
               <select
                 name="packageId"
@@ -130,7 +82,7 @@ export function LeadCreateForm({
                 className={fieldClassName}
               >
                 <option value="">Select a package</option>
-                {availablePackages.map((item) => (
+                {packages.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name} — ₹{item.price.toLocaleString("en-IN")}
                   </option>
