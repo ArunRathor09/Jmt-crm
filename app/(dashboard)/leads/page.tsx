@@ -366,7 +366,7 @@ async function LeadsContent({
     );
   }
 
-  const [countResult, departmentCounts, activeUsers, packageOptions] = await Promise.all([
+  const [countResult, departmentCounts, activeUserRows, packageOptions] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(leads)
@@ -380,8 +380,14 @@ async function LeadsContent({
       .where(isNull(leads.deletedAt))
       .groupBy(leads.market),
     db
-      .select({ id: usersTable.id, fullName: usersTable.fullName })
+      .select({
+        id: usersTable.id,
+        fullName: usersTable.fullName,
+        role: usersTable.role,
+        category: userLeadCategories.category,
+      })
       .from(usersTable)
+      .leftJoin(userLeadCategories, eq(userLeadCategories.userId, usersTable.id))
       .where(and(eq(usersTable.active, true), isNull(usersTable.deletedAt)))
       .orderBy(usersTable.fullName),
     db
@@ -390,6 +396,14 @@ async function LeadsContent({
       .where(isNull(packages.deletedAt))
       .orderBy(asc(packages.name)),
   ]);
+  const activeUsers = [...new Map(activeUserRows.map((user) => [user.id, {
+    id: user.id,
+    fullName: user.fullName,
+    role: user.role,
+    categories: activeUserRows
+      .filter((row) => row.id === user.id && row.category)
+      .map((row) => row.category!),
+  }])).values()];
   const totalLeads = countResult[0]?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalLeads / LEADS_PER_PAGE));
   const page = Math.min(parsePage(params.page), totalPages);
@@ -900,7 +914,9 @@ async function LeadsContent({
                               : null
                           }
                           assignedToName={lead.assignedToName}
-                          activeUsers={activeUsers}
+                          activeUsers={activeUsers.filter((user) =>
+                            user.role !== "STAFF" || (lead.category !== null && user.categories.includes(lead.category)),
+                          )}
                           canEdit={canEditLeads}
                           canScheduleFollowUp={canScheduleFollowUp}
                         />

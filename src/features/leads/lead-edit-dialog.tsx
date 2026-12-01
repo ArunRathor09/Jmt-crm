@@ -238,7 +238,7 @@ export function LeadEditDialog({
                         <option value="">Unassigned</option>
                         {inactiveAssignee && (
                           <option value={assignedTo ?? ""} disabled>
-                            Previously assigned (inactive)
+                            Current owner is unavailable for this category
                           </option>
                         )}
                         {activeUsers.map((user) => (
@@ -254,6 +254,16 @@ export function LeadEditDialog({
                         Save owner
                       </button>
                     </form>
+                    {!category && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Set this lead’s category first to assign it to a staff member.
+                      </p>
+                    )}
+                    {category && activeUsers.length === 0 && (
+                      <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                        No active team member is assigned to {category.toLowerCase()} work yet. Add this category in Create User first.
+                      </p>
+                    )}
                   </section>
 
                   <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25 sm:col-span-2">

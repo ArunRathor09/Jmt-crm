@@ -48,26 +48,8 @@ export const getSession = cache(async function getSession() {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const [row] = await db
-    .update(sessions)
-    .set({
-      idleExpiresAt: sql`now() + (${IDLE_TIMEOUT_MS} * interval '1 millisecond')`,
-      updatedAt: sql`now()`,
-    })
-    .from(users)
-    .where(
-      and(
-        eq(sessions.userId, users.id),
-        eq(sessions.tokenHash, hashSessionToken(token)),
-        isNull(sessions.revokedAt),
-        isNull(sessions.deletedAt),
-        gt(sessions.expiresAt, sql`now()`),
-        gt(sessions.idleExpiresAt, sql`now()`),
-        eq(users.active, true),
-        isNull(users.deletedAt),
-      ),
-    )
-    .returning({
+  const [session] = await db
+    .select({
       sessionId: sessions.id,
       userId: users.id,
       email: users.email,
@@ -77,13 +59,47 @@ export const getSession = cache(async function getSession() {
       active: users.active,
       mustChangePassword: users.mustChangePassword,
       twoFactorEnabled: users.twoFactorEnabled,
+    })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.userId, users.id))
+    .where(
+      and(
+        eq(sessions.tokenHash, hashSessionToken(token)),
+        isNull(sessions.revokedAt),
+        isNull(sessions.deletedAt),
+        gt(sessions.expiresAt, sql`now()`),
+        gt(sessions.idleExpiresAt, sql`now()`),
+        eq(users.active, true),
+        isNull(users.deletedAt),
+      ),
+    )
+    .limit(1);
+
+  if (!session) return null;
+
+  const [refreshedSession] = await db
+    .update(sessions)
+    .set({
+      idleExpiresAt: sql`now() + (${IDLE_TIMEOUT_MS} * interval '1 millisecond')`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(sessions.id, session.sessionId),
+        isNull(sessions.revokedAt),
+        isNull(sessions.deletedAt),
+        gt(sessions.expiresAt, sql`now()`),
+        gt(sessions.idleExpiresAt, sql`now()`),
+      ),
+    )
+    .returning({
       idleExpiresAt: sessions.idleExpiresAt,
       expiresAt: sessions.expiresAt,
     });
 
-  if (!row) return null;
+  if (!refreshedSession) return null;
 
-  return row;
+  return { ...session, ...refreshedSession };
 });
 
 export async function revokeSession() {

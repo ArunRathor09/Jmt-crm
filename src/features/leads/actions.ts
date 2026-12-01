@@ -13,6 +13,7 @@ import {
   packages,
   priorityEnum,
   tasks,
+  userLeadCategories,
   users,
 } from "@/src/db/schema";
 import { can } from "@/src/lib/auth/rbac";
@@ -562,13 +563,35 @@ export async function assignLeadAction(formData: FormData) {
   }
 
   const assigneeId = parsed.data.assignedTo || null;
+  const [lead] = await db
+    .select({ category: leads.category })
+    .from(leads)
+    .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
+    .limit(1);
+  if (!lead) throw new Error("This lead was not found or is no longer active.");
   if (assigneeId) {
     const [activeAssignee] = await db
-      .select({ id: users.id })
+      .select({ id: users.id, role: users.role })
       .from(users)
       .where(and(eq(users.id, assigneeId), eq(users.active, true), isNull(users.deletedAt)))
       .limit(1);
     if (!activeAssignee) throw new Error("Choose an active team member.");
+    if (!lead.category && activeAssignee.role === "STAFF") {
+      throw new Error("Choose a lead category before assigning it to a staff member.");
+    }
+    if (lead.category && activeAssignee.role === "STAFF") {
+      const [categoryAccess] = await db
+        .select({ userId: userLeadCategories.userId })
+        .from(userLeadCategories)
+        .where(and(
+          eq(userLeadCategories.userId, assigneeId),
+          eq(userLeadCategories.category, lead.category),
+        ))
+        .limit(1);
+      if (!categoryAccess) {
+        throw new Error("This team member is not assigned to the lead’s work category.");
+      }
+    }
   }
 
   const [updatedLead] = await db

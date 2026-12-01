@@ -42,8 +42,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-indigo-100"><ShieldCheck className="h-3.5 w-3.5" /> Super admin workspace</div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Team & access</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Create team logins, assign the work categories they handle, and keep account access under control.</p>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Create User</h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Set up a login, choose the work categories, then assign matching leads from the Leads page.</p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur">
             <UsersRound className="h-5 w-5 text-indigo-200" /><div><p className="text-2xl font-semibold leading-none">{staff.length}</p><p className="mt-1 text-xs text-slate-300">Team accounts</p></div>
@@ -56,14 +56,18 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       <section className="grid gap-6 xl:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.5fr)]">
         <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-          <div className="mb-5 flex items-start gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><UserPlus className="h-5 w-5" /></span><div><h2 className="font-semibold">Create team account</h2><p className="mt-1 text-xs text-muted-foreground">New users change their password on first sign in.</p></div></div>
-          <form action={createUserAction} className="space-y-4">
-            <label className="block text-sm font-medium">Full name<input required name="fullName" autoComplete="name" className={inputClass} placeholder="e.g. Aisha Khan" /></label>
-            <label className="block text-sm font-medium">Work email<input required name="email" type="email" autoComplete="email" className={inputClass} placeholder="aisha@company.com" /></label>
-            <label className="block text-sm font-medium">Username<input required name="username" autoComplete="username" className={inputClass} placeholder="aisha.khan" /></label>
-            <label className="block text-sm font-medium">Temporary password<input required name="password" type="password" autoComplete="new-password" className={inputClass} placeholder="12+ characters, mixed case and symbols" /><span className="mt-1 block text-xs font-normal text-muted-foreground">Use at least 12 characters with uppercase, lowercase, number and symbol.</span></label>
-            <fieldset className="rounded-xl border border-border p-4"><legend className="px-1 text-sm font-medium">Work categories</legend><div className="mt-1 grid grid-cols-3 gap-2">{categoryOptions.map((category) => <label key={category.value} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/70 px-2.5 py-2 text-xs hover:bg-accent"><input type="checkbox" name="categories" value={category.value} className="accent-primary" />{category.label}</label>)}</div><p className="mt-2 text-xs text-muted-foreground">The user can access leads in selected categories.</p></fieldset>
-            <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"><UserPlus className="h-4 w-4" />Create account</button>
+          <div className="mb-5 flex items-start gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><UserPlus className="h-5 w-5" /></span><div><h2 className="font-semibold">New team member</h2><p className="mt-1 text-xs text-muted-foreground">They will set a private password on first sign in.</p></div></div>
+          <form action={createUserAction} className="space-y-5">
+            <fieldset className="space-y-3"><legend className="mb-2 text-sm font-semibold">1. Account details</legend>
+              <label className="block text-sm font-medium">Full name<input required name="fullName" autoComplete="name" className={inputClass} placeholder="e.g. Aisha Khan" /></label>
+              <label className="block text-sm font-medium">Work email<input required name="email" type="email" autoComplete="email" className={inputClass} placeholder="aisha@company.com" /></label>
+            </fieldset>
+            <fieldset className="space-y-3 border-t border-border/70 pt-4"><legend className="mb-2 text-sm font-semibold">2. Sign-in details</legend>
+              <label className="block text-sm font-medium">Username<input required name="username" autoComplete="username" className={inputClass} placeholder="aisha.khan" /></label>
+              <label className="block text-sm font-medium">Temporary password<input required name="password" type="password" autoComplete="new-password" className={inputClass} placeholder="Create a temporary password" /><span className="mt-1 block text-xs font-normal text-muted-foreground">12+ characters with uppercase, lowercase, number and symbol.</span></label>
+            </fieldset>
+            <fieldset className="border-t border-border/70 pt-4"><legend className="text-sm font-semibold">3. Work categories</legend><p className="mt-1 text-xs text-muted-foreground">Only choose the work this person should handle. This also controls which leads they can open.</p><div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">{categoryOptions.map((category) => <label key={category.value} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border/80 px-3 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-primary/5"><input type="checkbox" name="categories" value={category.value} className="h-4 w-4 accent-primary" />{category.label}</label>)}</div></fieldset>
+            <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"><UserPlus className="h-4 w-4" />Create user</button>
           </form>
         </div>
 
