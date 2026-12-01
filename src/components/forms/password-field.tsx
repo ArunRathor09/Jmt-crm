@@ -20,6 +20,8 @@ export function PasswordField({
   placeholder,
   autoComplete = "new-password",
   showGuidance = false,
+  compact = false,
+  className = "",
 }: {
   id: string;
   name: string;
@@ -27,15 +29,17 @@ export function PasswordField({
   placeholder: string;
   autoComplete?: string;
   showGuidance?: boolean;
+  compact?: boolean;
+  className?: string;
 }) {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const completedRequirements = passwordRequirements.filter(({ test }) => test(password)).length;
 
   return (
-    <div>
+    <div className={className}>
       <label htmlFor={id} className="block text-sm font-medium">{label}</label>
-      <div className="relative mt-1.5">
+      <div className="relative mt-1">
         <input
           id={id}
           name={name}
@@ -45,7 +49,9 @@ export function PasswordField({
           minLength={8}
           maxLength={128}
           onChange={(event) => setPassword(event.currentTarget.value)}
-          className="field-control h-11 w-full px-3.5 pr-11 text-sm outline-none"
+          className={`field-control w-full pr-11 outline-none ${
+            compact ? "h-10 px-3 text-xs" : "h-11 px-3.5 text-sm"
+          }`}
           placeholder={placeholder}
         />
         <button
@@ -58,7 +64,9 @@ export function PasswordField({
         </button>
       </div>
       {showGuidance && (
-        <div className="mt-3 rounded-xl border border-border/80 bg-muted/25 p-3.5">
+        <div className={`rounded-xl border border-border/80 bg-muted/25 ${
+          compact ? "mt-2 p-2.5" : "mt-3 p-3.5"
+        }`}>
           <div className="flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-xs font-semibold">
               <KeyRound className="h-3.5 w-3.5 text-primary" />
@@ -73,7 +81,7 @@ export function PasswordField({
             </span>
           </div>
           <div
-            className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+            className={`h-1.5 overflow-hidden rounded-full bg-muted ${compact ? "mt-2" : "mt-3"}`}
             role="progressbar"
             aria-label="Password requirements completed"
             aria-valuemin={0}
@@ -89,17 +97,17 @@ export function PasswordField({
               style={{ width: `${(completedRequirements / passwordRequirements.length) * 100}%` }}
             />
           </div>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <ul className={`grid grid-cols-2 gap-1.5 ${compact ? "mt-2" : "mt-3 gap-2"}`}>
             {passwordRequirements.map(({ label: requirement, test }) => {
               const complete = test(password);
               return (
                 <li
                   key={requirement}
-                  className={`flex items-center gap-2 text-xs ${
+                  className={`flex items-center gap-1.5 text-[10px] ${
                     complete ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
                   }`}
                 >
-                  <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full ${
+                  <span className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full ${
                     complete ? "bg-emerald-500/10" : "bg-muted"
                   }`}>
                     {complete ? <Check className="h-3 w-3" /> : null}
@@ -109,8 +117,10 @@ export function PasswordField({
               );
             })}
           </ul>
-          <p className="mt-3 border-t border-border/70 pt-3 text-[11px] leading-5 text-muted-foreground">
-            Tip: start with a phrase you can remember, then add a capital letter, a number, and a symbol. Avoid reusing passwords.
+          <p className={`border-t border-border/70 text-[10px] leading-4 text-muted-foreground ${
+            compact ? "mt-2 pt-2" : "mt-3 pt-3 text-[11px] leading-5"
+          }`}>
+            Tip: start with a memorable phrase, then add a capital letter, a number, and a symbol. Avoid reusing passwords.
           </p>
         </div>
       )}
