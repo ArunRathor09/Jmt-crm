@@ -121,7 +121,7 @@ export function AppShell({
       <button
         type="button"
         onClick={() => setMobileOpenPath(pathname)}
-        className="fixed left-3 top-3 z-30 grid h-10 w-10 place-items-center rounded-xl border bg-card shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+        className="fixed left-3 top-3 z-30 grid h-10 w-10 place-items-center rounded-xl bg-card/95 shadow-lg shadow-slate-950/10 backdrop-blur transition-all hover:scale-105 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
         aria-label="Open sidebar"
         aria-controls="primary-navigation"
         aria-expanded={mobileOpen}
@@ -141,12 +141,14 @@ export function AppShell({
             setSidebarFocused(false);
           }
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden border-r border-sidebar-border/70 bg-gradient-to-b from-sidebar via-sidebar to-sidebar/95 text-sidebar-foreground shadow-2xl shadow-slate-950/20 transition-[width,transform] duration-300 ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-gradient-to-b from-sidebar via-sidebar to-sidebar/95 text-sidebar-foreground shadow-[18px_0_55px_-35px_rgba(2,6,23,0.8)] transition-[width,transform] duration-300 ease-in-out ${
           collapsed ? "w-[72px]" : "w-[260px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-sidebar-primary/10 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl" />
         <div className="relative flex h-[76px] shrink-0 items-center gap-3 px-3.5">
-          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-lg shadow-black/20 ring-1 ring-white/10">
+          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-lg shadow-black/25">
             <Image
               src="/assets/logo.svg"
               alt="JMT"
@@ -185,14 +187,14 @@ export function AppShell({
             aria-label="Open page navigation"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={openPalette}
-            className={`group flex h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] text-sidebar-foreground/65 transition-all duration-200 hover:border-sidebar-border/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground ${collapsed ? "justify-center" : ""}`}
+            className={`group flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[13px] text-sidebar-foreground/65 transition-all duration-200 hover:bg-sidebar-accent/65 hover:text-sidebar-accent-foreground hover:shadow-lg hover:shadow-black/10 ${collapsed ? "justify-center" : ""}`}
             title={collapsed ? "Search pages" : undefined}
           >
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sidebar-accent/45 transition-colors group-hover:bg-sidebar-primary/10 group-hover:text-sidebar-primary">
               <Search className="h-[17px] w-[17px]" aria-hidden="true" />
             </span>
             {!collapsed && <span className="truncate">Search pages</span>}
-            {!collapsed && <kbd className="ml-auto rounded border border-sidebar-border px-1.5 py-0.5 font-mono text-[9px] text-sidebar-foreground/50">Ctrl K</kbd>}
+            {!collapsed && <kbd className="ml-auto rounded-md bg-sidebar-accent/70 px-1.5 py-0.5 font-mono text-[9px] text-sidebar-foreground/55">Ctrl K</kbd>}
           </button>
           {visibleNavItems.map((item) => {
             const active =
@@ -208,14 +210,14 @@ export function AppShell({
                 onClick={() => setMobileOpenPath(null)}
                 title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex h-11 items-center gap-3 rounded-xl border px-3 text-[13px] transition-all duration-200 ${
+                className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] transition-all duration-200 ${
                   active
-                    ? "border-sidebar-border/80 bg-gradient-to-r from-sidebar-accent via-sidebar-accent/85 to-sidebar-accent/40 font-semibold text-sidebar-accent-foreground shadow-lg shadow-black/10"
-                    : "border-transparent text-sidebar-foreground/65 hover:translate-x-0.5 hover:border-sidebar-border/60 hover:bg-sidebar-accent/40 hover:text-sidebar-accent-foreground"
+                    ? "bg-gradient-to-r from-sidebar-accent/95 via-sidebar-accent/70 to-transparent font-semibold text-sidebar-accent-foreground shadow-lg shadow-black/10"
+                    : "text-sidebar-foreground/65 hover:translate-x-0.5 hover:bg-sidebar-accent/45 hover:text-sidebar-accent-foreground"
                 } ${collapsed ? "justify-center" : ""}`}
               >
                 {active && <span aria-hidden="true" className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary shadow-[0_0_10px] shadow-sidebar-primary/50" />}
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-all ${active ? "bg-sidebar-primary/15 text-sidebar-primary shadow-inner shadow-sidebar-primary/10" : "text-sidebar-foreground/65 group-hover:bg-sidebar-accent group-hover:text-sidebar-accent-foreground"}`}>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-all duration-200 ${active ? "bg-sidebar-primary/15 text-sidebar-primary shadow-inner shadow-sidebar-primary/10" : "text-sidebar-foreground/65 group-hover:scale-110 group-hover:bg-sidebar-accent group-hover:text-sidebar-accent-foreground"}`}>
                   <Icon className="h-[17px] w-[17px] transition-transform group-hover:scale-105" />
                 </span>
                 {!collapsed && <span className="truncate">{item.label}</span>}
@@ -236,11 +238,11 @@ export function AppShell({
             role="group"
             aria-label={`Signed in as ${userName}, ${role.replaceAll("_", " ")}`}
             title={`${userName} · JMT ${role.replaceAll("_", " ")}`}
-            className={`flex min-h-12 items-center gap-2.5 rounded-xl bg-gradient-to-br from-sidebar-accent/70 to-sidebar-accent/25 p-2.5 ring-1 ring-inset ring-sidebar-border/70 ${collapsed ? "justify-center" : ""}`}
+            className={`flex min-h-12 items-center gap-2.5 rounded-xl bg-gradient-to-br from-sidebar-accent/70 to-sidebar-accent/25 p-2.5 shadow-inner shadow-black/10 transition-colors ${collapsed ? "justify-center" : ""}`}
           >
             <span
               aria-hidden="true"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sidebar-primary to-sidebar-primary/70 text-[10px] font-bold text-sidebar-primary-foreground shadow-md shadow-black/20 ring-2 ring-sidebar/80"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sidebar-primary to-sidebar-primary/70 text-[10px] font-bold text-sidebar-primary-foreground shadow-md shadow-black/20"
             >
               {userInitials}
             </span>
@@ -256,7 +258,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => void logoutAction()}
-            className={`flex h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] font-medium text-sidebar-foreground/60 transition-all hover:bg-destructive/10 hover:text-red-300 ${collapsed ? "justify-center" : ""}`}
+            className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-sidebar-foreground/60 transition-all hover:translate-x-0.5 hover:bg-destructive/10 hover:text-red-300 ${collapsed ? "justify-center" : ""}`}
             aria-label="Sign out"
             title={collapsed ? "Sign out" : undefined}
           >
