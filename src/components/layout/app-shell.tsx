@@ -9,7 +9,6 @@ import {
   Search,
   Users,
   UserPlus,
-  UserCog,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,7 +25,7 @@ const navItems = [
   { href: "/follow-ups", label: "Follow-ups", icon: CalendarClock },
   { href: "/leads/add", label: "Add Leads", icon: UserPlus },
   { href: "/packages", label: "Packages", icon: BriefcaseBusiness },
-  { href: "/users", label: "Team & Access", icon: UserCog },
+  { href: "/users", label: "Create User", icon: UserPlus },
 ];
 
 export function AppShell({
@@ -139,12 +138,12 @@ export function AppShell({
             setSidebarFocused(false);
           }
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl shadow-slate-950/10 transition-[width,transform] duration-300 ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-gradient-to-b from-sidebar via-sidebar to-sidebar/95 text-sidebar-foreground shadow-2xl shadow-slate-950/15 transition-[width,transform] duration-300 ease-in-out ${
           collapsed ? "w-[72px]" : "w-[260px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        <div className="flex h-16 items-center gap-3 px-4">
-          <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white shadow-sm">
+        <div className="flex h-[76px] items-center gap-3 border-b border-sidebar-border/70 px-3.5">
+          <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/70 bg-white shadow-md shadow-black/10 ring-1 ring-black/5">
             <Image
               src="/assets/logo.svg"
               alt="JMT"
@@ -155,8 +154,8 @@ export function AppShell({
             />
           </div>
           {!collapsed && <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">JMT CRM</p>
-            <p className="truncate text-xs text-sidebar-foreground/65">Workspace</p>
+            <p className="truncate text-sm font-bold tracking-tight">JMT CRM</p>
+            <p className="mt-0.5 truncate text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground/55">Workspace</p>
           </div>}
           <button
             type="button"
@@ -168,10 +167,10 @@ export function AppShell({
           </button>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-2.5 py-5">
           {!collapsed && (
-            <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">
-              Workspace
+            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-sidebar-foreground/40">
+              Main menu
             </p>
           )}
           {visibleNavItems.map((item) => {
@@ -188,27 +187,29 @@ export function AppShell({
                 onClick={() => setMobileOpenPath(null)}
                 title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
-                className={`group flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors ${
+                className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] transition-all duration-200 ${
                   active
-                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-sm ring-1 ring-inset ring-sidebar-border"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-md shadow-black/5 ring-1 ring-inset ring-sidebar-border/80"
+                    : "text-sidebar-foreground/65 hover:translate-x-0.5 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
                 } ${collapsed ? "justify-center" : ""}`}
               >
-                <Icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
-                {!collapsed && <span>{item.label}</span>}
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${active ? "bg-sidebar-primary/10 text-sidebar-primary" : "text-sidebar-foreground/65 group-hover:text-sidebar-accent-foreground"}`}>
+                  <Icon className="h-[17px] w-[17px] transition-transform group-hover:scale-105" />
+                </span>
+                {!collapsed && <span className="truncate">{item.label}</span>}
                 {!collapsed && active && (
-                  <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />
+                  <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_10px] shadow-sidebar-primary/60" />
                 )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-sidebar-border p-3">
+        <div className="border-t border-sidebar-border/70 p-3">
           <button
             type="button"
             onClick={() => void logoutAction()}
-            className={`mb-1 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive ${collapsed ? "justify-center" : ""}`}
+            className={`flex h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-[13px] font-medium text-sidebar-foreground/65 transition-all hover:border-destructive/15 hover:bg-destructive/10 hover:text-destructive ${collapsed ? "justify-center" : ""}`}
             aria-label="Sign out"
             title={collapsed ? "Sign out" : undefined}
           >
