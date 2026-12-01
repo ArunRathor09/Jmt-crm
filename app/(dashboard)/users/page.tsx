@@ -37,6 +37,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     userMap.set(row.id, user);
   }
   const staff = [...userMap.values()];
+  const usernameError = params.field === "username" ||
+    params.error === "Username can only contain letters, numbers, periods, underscores, and hyphens."
+    ? params.error
+    : undefined;
   const inputClass = "mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10";
 
   return (
@@ -55,7 +59,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      {params.error && params.field !== "username" && <p role="alert" className="shrink-0 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">{params.error}</p>}
+      {params.error && !usernameError && <p role="alert" className="shrink-0 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">{params.error}</p>}
       {params.success && <p role="status" className="shrink-0 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{params.success}</p>}
 
       <section className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(420px,0.95fr)_minmax(0,1.05fr)]">
@@ -70,7 +74,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </fieldset>
             <fieldset className="space-y-2 border-t border-border/70 pt-3"><legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">2. Sign-in details</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                <UsernameField serverError={params.field === "username" ? params.error : undefined} />
+                <UsernameField serverError={usernameError} />
                 <PasswordField id="confirm-user-password" name="confirmPassword" label="Confirm password" placeholder="Enter it again" compact />
                 <PasswordField id="create-user-password" name="password" label="Account password" placeholder="Create a secure password" showGuidance compact className="sm:col-span-2" />
               </div>

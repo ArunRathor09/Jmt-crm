@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 
 function getUsernameError(value: string) {
@@ -19,6 +19,14 @@ export function UsernameField({ serverError }: { serverError?: string }) {
   const validationError = value ? getUsernameError(value) : null;
   const error = hasChanged ? validationError : serverError ?? validationError;
   const valid = value.length > 0 && validationError === null;
+
+  useEffect(() => {
+    if (!serverError) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("error");
+    url.searchParams.delete("field");
+    window.history.replaceState(window.history.state, "", url);
+  }, [serverError]);
 
   return (
     <div>
