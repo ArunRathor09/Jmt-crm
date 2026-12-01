@@ -14,7 +14,7 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, "Enter your current password").max(128),
     newPassword: z
       .string()
-      .min(12, "Password must be at least 12 characters")
+      .min(8, "Password must be at least 8 characters")
       .max(128)
       .regex(/[a-z]/, "Use at least one lowercase letter")
       .regex(/[A-Z]/, "Use at least one uppercase letter")

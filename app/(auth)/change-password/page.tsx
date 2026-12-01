@@ -48,7 +48,7 @@ export default function ChangePasswordPage() {
           </div>
           <h1 className="text-xl font-semibold">Change your password</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Use 12+ characters with uppercase, lowercase, number and symbol.
+            Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.
           </p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -64,6 +64,8 @@ export default function ChangePasswordPage() {
                 name={name}
                 type="password"
                 autoComplete={name === "currentPassword" ? "current-password" : "new-password"}
+                minLength={name === "newPassword" ? 8 : undefined}
+                maxLength={128}
                 required
                 className="field-control h-11 w-full px-3.5 text-sm outline-none"
               />
