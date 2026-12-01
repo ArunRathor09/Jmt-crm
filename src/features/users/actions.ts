@@ -12,7 +12,10 @@ import { getSession } from "@/src/lib/auth/session";
 const categories = ["TICKET", "VISA", "HOLIDAY"] as const;
 const usernameSchema = z.string().trim().min(3).max(100).regex(/^[a-zA-Z0-9._-]+$/);
 const passwordSchema = z.string().min(12).max(128)
-  .regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/).regex(/[^A-Za-z0-9]/);
+  .regex(/[a-z]/, "Use at least one lowercase letter.")
+  .regex(/[A-Z]/, "Use at least one uppercase letter.")
+  .regex(/[0-9]/, "Use at least one number.")
+  .regex(/[^A-Za-z0-9]/, "Use at least one special character.");
 
 async function requireSuperAdmin() {
   const session = await getSession();
@@ -33,16 +36,21 @@ function success(message: string): never {
 export async function createUserAction(formData: FormData) {
   const actor = await requireSuperAdmin();
   const parsed = z.object({
-    fullName: z.string().trim().min(2).max(150),
-    email: z.email().trim().max(255),
+    fullName: z.string().trim().min(2, "Enter the team member’s full name.").max(150),
+    email: z.email("Enter a valid work email.").trim().max(255),
     username: usernameSchema,
     password: passwordSchema,
-    categories: z.array(z.enum(categories)).min(1),
+    confirmPassword: z.string(),
+    categories: z.array(z.enum(categories)).min(1, "Select at least one work category."),
+  }).refine((value) => value.password === value.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match.",
   }).safeParse({
     fullName: formData.get("fullName"),
     email: String(formData.get("email") ?? "").trim().toLowerCase(),
     username: String(formData.get("username") ?? "").trim().toLowerCase(),
     password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
     categories: formData.getAll("categories"),
   });
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Please check the user details.");
@@ -55,7 +63,7 @@ export async function createUserAction(formData: FormData) {
       username: parsed.data.username,
       passwordHash,
       role: "STAFF",
-      mustChangePassword: true,
+      mustChangePassword: false,
       createdBy: actor.userId,
       updatedBy: actor.userId,
     }).returning({ id: users.id });
@@ -68,7 +76,7 @@ export async function createUserAction(formData: FormData) {
     }
     throw error;
   }
-  success("User account created. Share the temporary password securely.");
+  success("User account is ready. Share the sign-in credentials securely.");
 }
 
 export async function resetUserPasswordAction(formData: FormData) {
@@ -76,14 +84,14 @@ export async function resetUserPasswordAction(formData: FormData) {
   const parsed = z.object({ userId: z.uuid(), password: passwordSchema }).safeParse({
     userId: formData.get("userId"), password: formData.get("password"),
   });
-  if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Enter a strong temporary password.");
+  if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Enter a strong password.");
   const [target] = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, parsed.data.userId)).limit(1);
   if (!target || target.role === "SUPER_ADMIN") fail("This account cannot be reset here.");
   const passwordHash = await hash(parsed.data.password, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
-  await db.update(users).set({ passwordHash, mustChangePassword: true, version: sql`${users.version} + 1`, updatedBy: actor.userId, updatedAt: new Date() }).where(eq(users.id, target.id));
+  await db.update(users).set({ passwordHash, mustChangePassword: false, version: sql`${users.version} + 1`, updatedBy: actor.userId, updatedAt: new Date() }).where(eq(users.id, target.id));
   await db.update(sessions).set({ revokedAt: new Date(), updatedAt: new Date() }).where(and(eq(sessions.userId, target.id), isNull(sessions.revokedAt)));
   await db.insert(auditLogs).values({ actorId: actor.userId, action: "USER_PASSWORD_RESET", entityType: "USER", entityId: target.id });
-  success("Temporary password updated. User must change it after signing in.");
+  success("Password updated and existing sessions signed out.");
 }
 
 export async function updateUserAccessAction(formData: FormData) {
