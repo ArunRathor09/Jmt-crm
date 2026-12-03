@@ -56,6 +56,7 @@ type LeadPageQuery = {
   dateRange?: string;
   fromDate?: string;
   toDate?: string;
+  view?: string;
   page?: string;
 };
 
@@ -161,6 +162,7 @@ function LeadPagination({
       "dateRange",
       "fromDate",
       "toDate",
+      "view",
     ] as const) {
       const value = params[key];
       if (value) query.set(key, value);
@@ -271,6 +273,7 @@ async function LeadsContent({
     : null;
 
   const params = await searchParams;
+  const isExistingView = params.view === "existing";
   const filterState = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value) filterState.set(key, value);
@@ -366,11 +369,17 @@ async function LeadsContent({
     );
   }
 
-  const [countResult, activeUserRows, packageOptions] = await Promise.all([
+  const activeViewCondition = eq(leads.isExisting, isExistingView);
+  const otherViewCondition = eq(leads.isExisting, !isExistingView);
+  const [countResult, otherViewCountResult, activeUserRows, packageOptions] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(leads)
-      .where(and(...conditions)),
+      .where(and(...conditions, activeViewCondition)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(leads)
+      .where(and(...conditions, otherViewCondition)),
     db
       .select({
         id: usersTable.id,
@@ -397,6 +406,7 @@ async function LeadsContent({
       .map((row) => row.category!),
   }])).values()];
   const totalLeads = countResult[0]?.count ?? 0;
+  const otherViewTotal = otherViewCountResult[0]?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalLeads / LEADS_PER_PAGE));
   const page = Math.min(parsePage(params.page), totalPages);
   const leadRows = await db
@@ -417,7 +427,7 @@ async function LeadsContent({
     })
     .from(leads)
     .leftJoin(usersTable, eq(leads.assignedTo, usersTable.id))
-    .where(and(...conditions))
+    .where(and(...conditions, activeViewCondition))
     .orderBy(desc(leads.createdAt), desc(leads.id))
     .limit(LEADS_PER_PAGE)
     .offset((page - 1) * LEADS_PER_PAGE);
@@ -477,6 +487,12 @@ async function LeadsContent({
   const canExportLeads = can(session.role, "leads.export");
   const canSelectLeads = canDeleteLeads || canExportLeads;
   const canScheduleFollowUp = canEditLeads || can(session.role, "tasks.manage");
+  const hrefForView = (view: "new" | "existing") => {
+    const query = new URLSearchParams(filterState);
+    query.delete("page");
+    query.set("view", view);
+    return `/leads?${query.toString()}#lead-summary`;
+  };
 
   return (
     <LeadBulkSelectionProvider
@@ -527,6 +543,13 @@ async function LeadsContent({
                 </Link>
               </>
             )}
+            <Link
+              href={hrefForView("existing")}
+              className="inline-flex h-9 items-center gap-2 rounded-xl border bg-background px-3.5 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-accent sm:text-sm"
+            >
+              <Users className="h-4 w-4" />
+              Existing leads
+            </Link>
             {canSelectLeads && <LeadBulkActions />}
           </div>
         </header>
@@ -552,9 +575,34 @@ async function LeadsContent({
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/75 p-1.5 shadow-sm">
             <div className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/70 p-1">
-              <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm">
-                <Users className="h-3.5 w-3.5" /> All leads <span className="tabular-nums opacity-75">{totalLeads}</span>
-              </span>
+              <Link
+                href={hrefForView("new")}
+                aria-current={!isExistingView ? "page" : undefined}
+                className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${
+                  !isExistingView
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-background"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" /> New leads{" "}
+                <span className="tabular-nums opacity-75">
+                  {isExistingView ? otherViewTotal : totalLeads}
+                </span>
+              </Link>
+              <Link
+                href={hrefForView("existing")}
+                aria-current={isExistingView ? "page" : undefined}
+                className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${
+                  isExistingView
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-background"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" /> Existing leads{" "}
+                <span className="tabular-nums opacity-75">
+                  {isExistingView ? totalLeads : otherViewTotal}
+                </span>
+              </Link>
             </div>
             <button
               type="submit"
@@ -573,6 +621,7 @@ async function LeadsContent({
             action="/leads#lead-summary"
             className="scrollbar-hidden overflow-x-auto rounded-xl border border-border/80 bg-background/75 shadow-inner"
           >
+            <input type="hidden" name="view" value={isExistingView ? "existing" : "new"} />
             <div className="flex w-max min-w-full flex-nowrap items-center gap-2 p-2">
               <div className="relative w-[220px] shrink-0">
                 <Search
@@ -679,7 +728,7 @@ async function LeadsContent({
                 selectedToDate) && (
                 <Link
                   href={
-                  "/leads#lead-summary"
+                    isExistingView ? "/leads?view=existing#lead-summary" : "/leads#lead-summary"
                   }
                   className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground"
                 >
@@ -895,7 +944,9 @@ async function LeadsContent({
                   <td colSpan={9 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
                     <p className="font-medium">No leads found</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Adjust the filters or import a CSV to add new leads.
+                      {isExistingView
+                        ? "Existing leads matched from uploaded sheets will appear here."
+                        : "Adjust the filters or import a CSV to add new leads."}
                     </p>
                   </td>
                 </tr>

@@ -194,6 +194,7 @@ export const leads = pgTable(
     packageId: uuid("package_id").references(() => packages.id),
     budget: integer("budget"),
     status: leadStatusEnum("status").default("NEW").notNull(),
+    isExisting: boolean("is_existing").default(false).notNull(),
     category: leadCategoryEnum("category"),
     priority: priorityEnum("priority").default("MEDIUM").notNull(),
     assignedTo: uuid("assigned_to").references(() => users.id),

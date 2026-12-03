@@ -814,6 +814,44 @@ export async function importLeadsAction(
     ]),
   );
 
+  const sheetPhones = [
+    ...new Set(
+      nonEmptyRecords
+        .slice(1)
+        .map(({ row }) => normalizePhoneForDedupe(cellAt(row, headerIndexes, phoneColumn)))
+        .filter(Boolean),
+    ),
+  ];
+  const existingPhoneRows = sheetPhones.length
+    ? await db
+        .select({ id: leads.id, phone: leads.phone })
+        .from(leads)
+        .where(
+          and(
+            isNull(leads.deletedAt),
+            inArray(
+              sql<string>`regexp_replace(coalesce(${leads.phone}, ''), '[^0-9]', '', 'g')`,
+              sheetPhones,
+            ),
+          ),
+        )
+    : [];
+  const existingPhones = new Set(
+    existingPhoneRows.map(({ phone }) => normalizePhoneForDedupe(phone ?? "")),
+  );
+  if (existingPhoneRows.length > 0) {
+    await db
+      .update(leads)
+      .set({ isExisting: true })
+      .where(
+        and(
+          inArray(leads.id, existingPhoneRows.map(({ id }) => id)),
+          eq(leads.isExisting, false),
+        ),
+      );
+    revalidatePath("/leads");
+  }
+
   const validRows: { rowNumber: number; draft: LeadDraft }[] = [];
   const seenPhones = new Set<string>();
   const errors: string[] = [];
@@ -824,6 +862,12 @@ export async function importLeadsAction(
   };
 
   for (const { row, rowNumber } of nonEmptyRecords.slice(1)) {
+    const rowPhone = normalizePhoneForDedupe(cellAt(row, headerIndexes, phoneColumn));
+    if (existingPhones.has(rowPhone)) {
+      addError(`Row ${rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
+      continue;
+    }
+
     const packageName = cellAt(row, headerIndexes, "package").toLowerCase();
     const sourceName = cellAt(row, headerIndexes, "source").toLowerCase();
     const selectedPackage = packageName
@@ -904,21 +948,6 @@ export async function importLeadsAction(
     validRows.push({ rowNumber, draft: parsed.data });
   }
 
-  const existingPhoneRows = validRows.length
-    ? await db
-        .select({ phone: leads.phone })
-        .from(leads)
-        .where(and(
-          isNull(leads.deletedAt),
-          inArray(
-            sql<string>`regexp_replace(coalesce(${leads.phone}, ''), '[^0-9]', '', 'g')`,
-            [...new Set(validRows.map(({ draft }) => normalizePhoneForDedupe(draft.phone)))],
-          ),
-        ))
-    : [];
-  const existingPhones = new Set(
-    existingPhoneRows.map(({ phone }) => normalizePhoneForDedupe(phone ?? "")),
-  );
   const newRows = validRows.filter(({ draft, rowNumber }) => {
     const normalizedPhone = normalizePhoneForDedupe(draft.phone);
     if (existingPhones.has(normalizedPhone)) {
@@ -967,10 +996,24 @@ export async function importLeadsAction(
 
   const validByPhone = new Map(newRows.map((entry) => [entry.draft.phone, entry]));
   const createdPhones = new Set(createdRows.map((created) => created.phone));
-  for (const entry of newRows) {
-    if (!createdPhones.has(entry.draft.phone)) {
-      addError(`Row ${entry.rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
-    }
+  const conflictRows = newRows.filter(({ draft }) => !createdPhones.has(draft.phone));
+  if (conflictRows.length > 0) {
+    await db
+      .update(leads)
+      .set({ isExisting: true })
+      .where(
+        and(
+          isNull(leads.deletedAt),
+          inArray(
+            sql<string>`regexp_replace(coalesce(${leads.phone}, ''), '[^0-9]', '', 'g')`,
+            [...new Set(conflictRows.map(({ draft }) => normalizePhoneForDedupe(draft.phone)))],
+          ),
+          eq(leads.isExisting, false),
+        ),
+      );
+  }
+  for (const entry of conflictRows) {
+    addError(`Row ${entry.rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
   }
 
   const followUpValues = createdRows.flatMap((created) => {

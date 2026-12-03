@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
+import Link from "next/link";
 import { useActionState } from "react";
 import { importLeadsAction, type LeadImportState } from "./actions";
 
@@ -85,7 +86,7 @@ export function LeadImportForm({
         </div>
         <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.04] px-4 py-3 text-xs leading-5 text-muted-foreground">
           <p className="font-semibold text-foreground">Only new leads are added</p>
-          <p className="mt-0.5">Meta CSV and tab-separated files are supported. Name and phone are required. Leads already in CRM or repeated in this file are skipped by phone number; valid new rows are imported.</p>
+          <p className="mt-0.5">Meta CSV and tab-separated files are supported. Name and phone are required. Leads already in CRM or repeated in this file are skipped by phone number; matched leads appear in Existing Leads and valid new rows are imported.</p>
           <p>Optional category values: Ticket, Visa, or Holiday. Other columns are saved in lead details.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
@@ -111,9 +112,9 @@ export function LeadImportForm({
                 : "No new leads to import"}
               ; skipped {state.skipped} existing, repeated, or invalid {state.skipped === 1 ? "row" : "rows"}.
               {state.imported > 0 && (
-                <a href="/leads" className="ml-2 font-semibold underline underline-offset-2">
-                  View the newest leads
-                </a>
+                <Link href="/leads" className="ml-2 font-semibold underline underline-offset-2">
+                  View the new leads
+                </Link>
               )}
             </p>
           )}
