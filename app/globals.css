@@ -109,13 +109,13 @@ body {
 }
 
 .leads-workspace {
-  height: calc(100dvh - 1rem);
+  height: calc(96dvh - 1rem);
   margin-block: -0.5rem;
-  min-height: 480px;
+  min-height: 0;
 }
 
 .leads-existing-workspace {
-  height: calc(102dvh - 1rem);
+  height: calc(98dvh - 1rem);
 }
 
 .scrollbar-hidden {

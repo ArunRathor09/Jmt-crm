@@ -36,7 +36,7 @@ export function LeadDateFilter({
             setRange(value);
           }
         }}
-        className="field-control h-10 w-[145px] shrink-0 px-3 text-sm outline-none"
+        className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
         aria-label="Filter leads by date"
       >
         <option value="">All dates</option>
@@ -47,7 +47,7 @@ export function LeadDateFilter({
         <option value="custom">Custom dates</option>
       </select>
       {range === "custom" && (
-        <div className="flex w-full min-w-[240px] max-w-[280px] flex-[1_1_280px] items-center gap-2">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-2 sm:flex-row">
           <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border bg-background px-2 text-xs font-medium text-muted-foreground shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-ring">
             From
             <input

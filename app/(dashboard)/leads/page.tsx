@@ -168,7 +168,7 @@ function LeadPagination({
       if (value) query.set(key, value);
     }
     query.set("page", String(targetPage));
-    return `/leads?${query.toString()}#lead-summary`;
+    return `/leads?${query.toString()}`;
   };
   const buttonClass =
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors hover:bg-accent";
@@ -491,7 +491,7 @@ async function LeadsContent({
     const query = new URLSearchParams(filterState);
     query.delete("page");
     query.set("view", view);
-    return `/leads?${query.toString()}#lead-summary`;
+    return `/leads?${query.toString()}`;
   };
 
   return (
@@ -509,7 +509,7 @@ async function LeadsContent({
       canDelete={canDeleteLeads}
       canExport={canExportLeads}
     >
-      <div className={`workspace-page leads-workspace flex flex-col gap-2 overflow-hidden ${isExistingView ? "leads-existing-workspace" : ""}`}>
+      <div className={`workspace-page leads-workspace flex min-h-0 flex-col gap-2 overflow-hidden ${isExistingView ? "leads-existing-workspace" : ""}`}>
         <LeadAutoRefresh />
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 px-4 py-2.5 shadow-sm shadow-primary/[0.03]">
           <div className="flex min-w-0 items-center gap-3">
@@ -554,8 +554,8 @@ async function LeadsContent({
           aria-labelledby="lead-summary-heading"
         >
         <div className={`shrink-0 border-b p-3 sm:p-4 ${isExistingView ? "border-emerald-500/15 bg-gradient-to-r from-emerald-500/[0.10] via-teal-500/[0.06] to-card" : "bg-gradient-to-r from-primary/[0.07] via-accent/20 to-card"}`}>
-          <div className="scrollbar-hidden overflow-x-auto pb-1">
-          <div className="flex min-w-max flex-nowrap items-center justify-between gap-3">
+          <div className="pb-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className={`grid h-10 w-10 place-items-center rounded-xl border shadow-sm ${isExistingView ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-primary/10 bg-primary/10 text-primary"}`}>
                 <Users className="h-4 w-4" />
@@ -569,7 +569,7 @@ async function LeadsContent({
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/75 p-1.5 shadow-sm">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-background/75 p-1.5 shadow-sm">
             {isExistingView && can(session.role, "leads.create") && (
               <Link
                 href="/leads/add#csv-import"
@@ -624,12 +624,12 @@ async function LeadsContent({
 
           <LeadsFilterForm
             key={filterState.toString()}
-            action="/leads#lead-summary"
-            className="scrollbar-hidden overflow-x-auto rounded-xl border border-border/80 bg-background/75 shadow-inner"
+            action="/leads"
+            className="rounded-xl border border-border/80 bg-background/75 shadow-inner"
           >
             <input type="hidden" name="view" value={isExistingView ? "existing" : "new"} />
-            <div className="flex w-max min-w-full flex-nowrap items-center gap-2 p-2">
-              <div className="relative w-[220px] shrink-0">
+            <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+              <div className="relative min-w-0">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -639,7 +639,7 @@ async function LeadsContent({
                   defaultValue={search}
                   placeholder="Name, phone or email"
                   aria-label="Search leads"
-                  className="field-control h-10 w-full px-3 pl-9 text-sm outline-none"
+                  className="field-control h-10 w-full min-w-0 px-3 pl-9 text-sm outline-none"
                 />
               </div>
               <LeadDateFilter
@@ -651,7 +651,7 @@ async function LeadsContent({
                 name="packageId"
                 defaultValue={selectedPackageId}
                 aria-label="Filter by package"
-                className="field-control h-10 w-[150px] shrink-0 px-3 text-sm outline-none"
+                className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
               >
                 <option value="">All packages</option>
                 {packageOptions.map((item) => (
@@ -663,7 +663,7 @@ async function LeadsContent({
               <select
                 name="category"
                 defaultValue={selectedCategory ?? ""}
-                className="field-control h-10 w-[135px] shrink-0 px-3 text-sm outline-none"
+                className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
                 aria-label="Lead category"
               >
                 <option value="">All categories</option>
@@ -674,7 +674,7 @@ async function LeadsContent({
               <select
                 name="status"
                 defaultValue={selectedStatus ?? ""}
-                className="field-control h-10 w-[140px] shrink-0 px-3 text-sm outline-none"
+                className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
                 aria-label="Pipeline stage"
               >
                 <option value="">All stages</option>
@@ -687,7 +687,7 @@ async function LeadsContent({
               <select
                 name="priority"
                 defaultValue={selectedPriority ?? ""}
-                className="field-control h-10 w-[125px] shrink-0 px-3 text-sm outline-none"
+                className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
                 aria-label="Lead priority"
               >
                 <option value="">All priorities</option>
@@ -700,7 +700,7 @@ async function LeadsContent({
               <select
                 name="assignee"
                 defaultValue={selectedAssignee}
-                className="field-control h-10 w-[155px] shrink-0 px-3 text-sm outline-none"
+                className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
                 aria-label="User Assigned"
               >
                 <option value="">All owners</option>
@@ -714,7 +714,7 @@ async function LeadsContent({
               <select
                 name="queryStatus"
                 defaultValue={selectedQueryStatus ?? ""}
-                className="field-control h-10 w-[140px] shrink-0 px-3 text-sm outline-none"
+                className="field-control h-10 w-full min-w-0 px-2 text-xs outline-none sm:px-3 sm:text-sm"
                 aria-label="Query status"
               >
                 <option value="">All queries</option>
@@ -733,10 +733,8 @@ async function LeadsContent({
                 selectedFromDate ||
                 selectedToDate) && (
                 <Link
-                  href={
-                    isExistingView ? "/leads?view=existing#lead-summary" : "/leads#lead-summary"
-                  }
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground"
+                  href={isExistingView ? "/leads?view=existing" : "/leads"}
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-input bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground sm:text-sm"
                 >
                   Clear
                 </Link>
@@ -746,7 +744,7 @@ async function LeadsContent({
         </div>
 
         <div className={`isolate min-h-0 flex-1 overflow-auto overscroll-contain ${isExistingView ? "bg-gradient-to-b from-emerald-500/[0.025] to-transparent" : ""}`}>
-          <table className="w-full min-w-[1320px] border-separate border-spacing-0 text-left text-sm">
+          <table className="w-full min-w-0 border-separate border-spacing-0 text-left text-xs sm:text-sm min-[1800px]:min-w-[1300px]">
             <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 {canSelectLeads && (
@@ -754,15 +752,15 @@ async function LeadsContent({
                     <LeadSelectAllCheckbox />
                   </th>
                 )}
-                <th className={`sticky top-0 z-40 w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
-                <th className={`sticky top-0 z-40 w-[120px] min-w-[120px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>Lead name</th>
-                <th className="sticky top-0 z-30 min-w-[150px] bg-muted px-4 py-2.5 font-semibold">Phone</th>
-                <th className="sticky top-0 z-30 min-w-[210px] bg-muted px-4 py-2.5 font-semibold">Email</th>
-                <th className="sticky top-0 z-30 min-w-[120px] bg-muted px-4 py-2.5 font-semibold">Category</th>
-                <th className="sticky top-0 z-30 min-w-[210px] bg-muted px-4 py-2.5 font-semibold">User Assigned</th>
-                <th className="sticky top-0 z-30 min-w-[200px] bg-muted px-4 py-2.5 font-semibold">Query</th>
-                <th className="sticky top-0 z-30 min-w-[190px] bg-muted px-4 py-2.5 font-semibold">Next follow-up</th>
-                <th className="sticky right-0 top-0 z-40 w-32 min-w-32 border-l bg-muted px-2 py-2.5 text-right font-semibold sm:w-40 sm:min-w-40 sm:px-3">Actions</th>
+                <th className={`sticky top-0 z-40 hidden w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:table-cell sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
+                <th className={`sticky top-0 z-40 w-[120px] min-w-[120px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-11 sm:left-[108px]" : "left-0 sm:left-16"}`}>Lead name</th>
+                <th className="sticky top-0 z-30 hidden min-w-[140px] bg-muted px-3 py-2.5 font-semibold lg:table-cell">Phone</th>
+                <th className="sticky top-0 z-30 hidden min-w-[190px] bg-muted px-3 py-2.5 font-semibold min-[1400px]:table-cell">Email</th>
+                <th className="sticky top-0 z-30 hidden min-w-[110px] bg-muted px-3 py-2.5 font-semibold md:table-cell">Category</th>
+                <th className="sticky top-0 z-30 hidden min-w-[180px] bg-muted px-3 py-2.5 font-semibold min-[1400px]:table-cell">User Assigned</th>
+                <th className="sticky top-0 z-30 hidden min-w-[170px] bg-muted px-3 py-2.5 font-semibold min-[1800px]:table-cell">Query</th>
+                <th className="sticky top-0 z-30 hidden min-w-[170px] bg-muted px-3 py-2.5 font-semibold min-[1800px]:table-cell">Next follow-up</th>
+                <th className="sticky right-0 top-0 z-40 w-24 min-w-24 border-l bg-muted px-1.5 py-2.5 text-right font-semibold sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -791,10 +789,10 @@ async function LeadsContent({
                         <LeadRowCheckbox leadId={lead.id} leadName={lead.name} />
                       </td>
                     )}
-                    <td className={`sticky z-20 w-14 min-w-14 border-r bg-card px-2 py-2 text-xs font-medium tabular-nums text-muted-foreground group-hover:bg-muted sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>
+                    <td className={`sticky z-20 hidden w-14 min-w-14 border-r bg-card px-2 py-2 text-xs font-medium tabular-nums text-muted-foreground group-hover:bg-muted sm:table-cell sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>
                       {(page - 1) * LEADS_PER_PAGE + index + 1}
                     </td>
-                    <td className={`sticky z-20 w-[120px] min-w-[120px] border-r bg-card px-2 py-2 group-hover:bg-muted sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>
+                    <td className={`sticky z-20 w-[120px] min-w-[120px] border-r bg-card px-2 py-2 group-hover:bg-muted sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-11 sm:left-[108px]" : "left-0 sm:left-16"}`}>
                       <Link
                         href={`/leads/${lead.id}`}
                         className="block truncate font-semibold text-foreground hover:text-primary"
@@ -806,7 +804,7 @@ async function LeadsContent({
                         {formatDate(hasBeenUpdated ? lead.updatedAt : lead.createdAt)}
                       </p>
                     </td>
-                    <td className="px-4 py-2">
+                    <td className="hidden px-3 py-2 lg:table-cell">
                       {lead.phone ? (
                         <a href={`tel:${lead.phone}`} className="text-primary hover:underline">
                           {lead.phone}
@@ -815,7 +813,7 @@ async function LeadsContent({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="max-w-[240px] truncate px-4 py-2">
+                    <td className="hidden max-w-[240px] truncate px-3 py-2 min-[1400px]:table-cell">
                       {lead.email ? (
                         <a href={`mailto:${lead.email}`} className="text-muted-foreground hover:text-primary">
                           {lead.email}
@@ -824,7 +822,7 @@ async function LeadsContent({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-2">
+                    <td className="hidden px-3 py-2 md:table-cell">
                       {lead.category ? (
                         <span className="inline-flex rounded-full border bg-primary/5 px-2.5 py-1 text-xs font-medium">
                           {lead.category === "TICKET" ? "Ticket" : lead.category === "VISA" ? "Visa" : "Holiday"}
@@ -833,7 +831,7 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">Not set</span>
                       )}
                     </td>
-                    <td className="px-4 py-2 text-sm">
+                    <td className="hidden px-3 py-2 text-sm min-[1400px]:table-cell">
                       {canAssignLeads ? (
                         <form action={assignLeadAction} className="flex min-w-[190px] items-center gap-2">
                           <input type="hidden" name="leadId" value={lead.id} />
@@ -870,7 +868,7 @@ async function LeadsContent({
                         lead.assignedToName ?? <span className="text-muted-foreground">Unassigned</span>
                       )}
                     </td>
-                    <td className="px-4 py-2">
+                    <td className="hidden px-3 py-2 min-[1800px]:table-cell">
                       {assignmentQuery ? (
                         <>
                           <span
@@ -891,7 +889,7 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">No query generated</span>
                       )}
                     </td>
-                    <td className="px-4 py-2">
+                    <td className="hidden px-3 py-2 min-[1800px]:table-cell">
                       {nextFollowUp ? (
                         <div className="space-y-1">
                           <span className="block font-medium">{formatDate(nextFollowUp.dueAt)}</span>
@@ -905,8 +903,8 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">Not scheduled</span>
                       )}
                     </td>
-                    <td className="sticky right-0 z-20 w-32 min-w-32 border-l bg-card px-2 py-2 group-hover:bg-muted sm:w-40 sm:min-w-40 sm:px-2">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className="sticky right-0 z-20 w-24 min-w-24 border-l bg-card px-1.5 py-2 group-hover:bg-muted sm:w-32 sm:min-w-32 sm:px-2">
+                      <div className="flex items-center justify-end gap-1 sm:gap-2">
                         <Link
                           href={`/leads/${lead.id}`}
                           aria-label={`View ${lead.name}`}

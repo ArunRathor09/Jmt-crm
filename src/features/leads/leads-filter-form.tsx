@@ -23,7 +23,7 @@ export function LeadsFilterForm({
     });
 
     const search = query.toString();
-    const href = search ? `/leads?${search}#lead-summary` : "/leads#lead-summary";
+    const href = search ? `/leads?${search}` : "/leads";
     startTransition(() => router.push(href, { scroll: false }));
   }
 
