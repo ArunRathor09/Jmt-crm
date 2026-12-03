@@ -47,7 +47,7 @@ export async function loginAction(
   if (security?.lockedUntil && security.lockedUntil > new Date()) {
     return { ok: false, error: "Invalid credentials" };
   }
-
+  
   const recordFailedAttempt = async () => {
     if (!security) return;
     const failedAttempts = (security.failedAttempts ?? 0) + 1;
