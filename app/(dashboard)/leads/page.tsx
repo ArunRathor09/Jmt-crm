@@ -509,7 +509,7 @@ async function LeadsContent({
       canDelete={canDeleteLeads}
       canExport={canExportLeads}
     >
-      <div className="workspace-page leads-workspace flex flex-col gap-2 overflow-hidden">
+      <div className={`workspace-page leads-workspace flex flex-col gap-2 overflow-hidden ${isExistingView ? "leads-existing-workspace" : ""}`}>
         <LeadAutoRefresh />
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 px-4 py-2.5 shadow-sm shadow-primary/[0.03]">
           <div className="flex min-w-0 items-center gap-3">
@@ -550,14 +550,14 @@ async function LeadsContent({
 
         <section
           id="lead-summary"
-          className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-primary/[0.04]"
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card shadow-lg ${isExistingView ? "border-emerald-500/25 shadow-emerald-950/[0.06]" : "border-border/80 shadow-primary/[0.04]"}`}
           aria-labelledby="lead-summary-heading"
         >
-        <div className="shrink-0 border-b bg-gradient-to-r from-primary/[0.07] via-accent/20 to-card p-3 sm:p-4">
+        <div className={`shrink-0 border-b p-3 sm:p-4 ${isExistingView ? "border-emerald-500/15 bg-gradient-to-r from-emerald-500/[0.10] via-teal-500/[0.06] to-card" : "bg-gradient-to-r from-primary/[0.07] via-accent/20 to-card"}`}>
           <div className="scrollbar-hidden overflow-x-auto pb-1">
           <div className="flex min-w-max flex-nowrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="grid h-10 w-10 place-items-center rounded-xl border border-primary/10 bg-primary/10 text-primary shadow-sm">
+              <span className={`grid h-10 w-10 place-items-center rounded-xl border shadow-sm ${isExistingView ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-primary/10 bg-primary/10 text-primary"}`}>
                 <Users className="h-4 w-4" />
               </span>
               <div>
@@ -573,7 +573,7 @@ async function LeadsContent({
             {isExistingView && can(session.role, "leads.create") && (
               <Link
                 href="/leads/add#csv-import"
-                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-primary/20 bg-card px-3 text-xs font-semibold text-primary transition-colors hover:border-primary/40 hover:bg-primary/5 sm:text-sm"
+                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-emerald-600/25 bg-card px-3 text-xs font-semibold text-emerald-700 transition-colors hover:border-emerald-600/45 hover:bg-emerald-500/5 dark:text-emerald-300 sm:text-sm"
               >
                 <Upload aria-hidden="true" className="h-4 w-4" />
                 Import leads
@@ -600,7 +600,7 @@ async function LeadsContent({
                 aria-current={isExistingView ? "page" : undefined}
                 className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${
                   isExistingView
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
                     : "text-muted-foreground hover:bg-background"
                 }`}
               >
@@ -745,7 +745,7 @@ async function LeadsContent({
           </LeadsFilterForm>
         </div>
 
-        <div className="isolate min-h-0 flex-1 overflow-auto overscroll-contain">
+        <div className={`isolate min-h-0 flex-1 overflow-auto overscroll-contain ${isExistingView ? "bg-gradient-to-b from-emerald-500/[0.025] to-transparent" : ""}`}>
           <table className="w-full min-w-[1320px] border-separate border-spacing-0 text-left text-sm">
             <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
@@ -785,7 +785,7 @@ async function LeadsContent({
                 );
 
                 return (
-                  <tr key={lead.id} className="group transition-colors duration-150 hover:bg-accent/40">
+                  <tr key={lead.id} className={`group transition-colors duration-150 ${isExistingView ? "[&>td]:py-3 hover:bg-emerald-500/[0.04]" : "hover:bg-accent/40"}`}>
                     {canSelectLeads && (
                       <td className="sticky left-0 z-20 w-11 min-w-11 border-r bg-card px-3 py-2 text-center group-hover:bg-muted">
                         <LeadRowCheckbox leadId={lead.id} leadName={lead.name} />

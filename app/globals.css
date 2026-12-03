@@ -114,6 +114,10 @@ body {
   min-height: 480px;
 }
 
+.leads-existing-workspace {
+  height: calc(102dvh - 1rem);
+}
+
 .scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
