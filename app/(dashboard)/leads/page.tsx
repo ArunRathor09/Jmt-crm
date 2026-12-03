@@ -236,7 +236,7 @@ function LeadsPageFallback() {
     <div
       role="status"
       aria-label="Loading leads"
-      className="workspace-page flex flex-col gap-3"
+      className="workspace-page leads-workspace flex flex-col gap-3"
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <div className="space-y-2">
@@ -245,7 +245,7 @@ function LeadsPageFallback() {
         </div>
         <div className="h-10 w-32 animate-pulse rounded-xl bg-muted" />
       </div>
-      <section className="flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="shrink-0 space-y-3 border-b p-4">
           <div className="h-6 w-40 animate-pulse rounded-md bg-muted" />
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -254,7 +254,7 @@ function LeadsPageFallback() {
             ))}
           </div>
         </div>
-        <div className="divide-y overflow-hidden">
+        <div className="min-h-0 flex-1 divide-y overflow-hidden">
           {Array.from({ length: 8 }, (_, index) => (
             <div key={index} className="flex h-[68px] items-center gap-4 px-5">
               <div className="h-4 w-8 animate-pulse rounded bg-muted" />
@@ -528,7 +528,7 @@ async function LeadsContent({
       canDelete={canDeleteLeads}
       canExport={canExportLeads}
     >
-      <div className="workspace-page flex flex-col gap-3">
+      <div className={`workspace-page leads-workspace flex min-h-0 flex-col gap-2 overflow-hidden ${isExistingView ? "leads-existing-workspace" : ""}`}>
         <LeadAutoRefresh />
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 px-4 py-3 text-white shadow-lg shadow-slate-950/10 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
@@ -569,7 +569,7 @@ async function LeadsContent({
 
         <section
           id="lead-summary"
-          className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-primary/[0.04]"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-primary/[0.04]"
           aria-labelledby="lead-summary-heading"
         >
         <div className="shrink-0 border-b bg-gradient-to-r from-primary/[0.07] via-accent/20 to-card p-3 sm:p-4">
@@ -778,28 +778,28 @@ async function LeadsContent({
           </details>
         </div>
 
-        <div className="isolate overflow-x-auto overscroll-x-contain">
+        <div className="isolate min-h-0 flex-1 overflow-auto overscroll-contain">
           <table className="w-full min-w-[1500px] border-separate border-spacing-0 text-left text-xs sm:text-sm">
             <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 {canSelectLeads && (
-                  <th className="sticky left-0 z-40 w-11 min-w-11 border-r bg-muted px-3 py-3 text-center font-semibold">
+                  <th className="sticky left-0 top-0 z-40 w-11 min-w-11 border-r bg-muted px-3 py-3 text-center font-semibold">
                     <LeadSelectAllCheckbox />
                   </th>
                 )}
-                <th className={`sticky z-40 w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
-                <th className={`sticky z-40 w-[104px] min-w-[104px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>Lead name</th>
-                <th className="min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Company</th>
-                <th className="min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Phone</th>
-                <th className="min-w-[190px] bg-muted px-3 py-2.5 font-semibold">Email</th>
-                <th className="min-w-[130px] bg-muted px-3 py-2.5 font-semibold">City</th>
-                <th className="min-w-[145px] bg-muted px-3 py-2.5 font-semibold">Stage</th>
-                <th className="min-w-[100px] bg-muted px-3 py-2.5 font-semibold">Priority</th>
-                <th className="min-w-[110px] bg-muted px-3 py-2.5 font-semibold">Category</th>
-                <th className="min-w-[180px] bg-muted px-3 py-2.5 font-semibold">User Assigned</th>
-                <th className="min-w-[170px] bg-muted px-3 py-2.5 font-semibold">Query</th>
-                <th className="min-w-[170px] bg-muted px-3 py-2.5 font-semibold">Next follow-up</th>
-                <th className="sticky right-0 z-40 w-[5.5rem] min-w-[5.5rem] border-l bg-muted px-1 py-2.5 text-right font-semibold sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
+                <th className={`sticky top-0 z-40 w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
+                <th className={`sticky top-0 z-40 w-[104px] min-w-[104px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>Lead name</th>
+                <th className="sticky top-0 z-30 min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Company</th>
+                <th className="sticky top-0 z-30 min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Phone</th>
+                <th className="sticky top-0 z-30 min-w-[190px] bg-muted px-3 py-2.5 font-semibold">Email</th>
+                <th className="sticky top-0 z-30 min-w-[130px] bg-muted px-3 py-2.5 font-semibold">City</th>
+                <th className="sticky top-0 z-30 min-w-[145px] bg-muted px-3 py-2.5 font-semibold">Stage</th>
+                <th className="sticky top-0 z-30 min-w-[100px] bg-muted px-3 py-2.5 font-semibold">Priority</th>
+                <th className="sticky top-0 z-30 min-w-[110px] bg-muted px-3 py-2.5 font-semibold">Category</th>
+                <th className="sticky top-0 z-30 min-w-[180px] bg-muted px-3 py-2.5 font-semibold">User Assigned</th>
+                <th className="sticky top-0 z-30 min-w-[170px] bg-muted px-3 py-2.5 font-semibold">Query</th>
+                <th className="sticky top-0 z-30 min-w-[170px] bg-muted px-3 py-2.5 font-semibold">Next follow-up</th>
+                <th className="sticky right-0 top-0 z-40 w-[5.5rem] min-w-[5.5rem] border-l bg-muted px-1 py-2.5 text-right font-semibold sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
