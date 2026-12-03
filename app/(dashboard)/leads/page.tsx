@@ -298,8 +298,14 @@ async function LeadsContent({
   const selectedQueryStatus = queryStatuses.find((status) => status === params.queryStatus);
   const conditions = [isNull(leads.deletedAt)];
   if (assignedCategories) {
-    if (assignedCategories.length) conditions.push(inArray(leads.category, assignedCategories));
-    else conditions.push(sql`false`);
+    const categoryAccess = assignedCategories.length
+      ? inArray(leads.category, assignedCategories)
+      : null;
+    conditions.push(
+      categoryAccess
+        ? or(categoryAccess, eq(leads.assignedTo, session.userId))!
+        : eq(leads.assignedTo, session.userId),
+    );
   }
 
   if (selectedPackageId) conditions.push(eq(leads.packageId, selectedPackageId));
@@ -465,6 +471,7 @@ async function LeadsContent({
           .orderBy(leadQueries.leadId, desc(leadQueries.assignedAt));
   const latestQueryByLead = new Map(latestQueries.map((query) => [query.leadId, query]));
 
+  const canAssignLeads = can(session.role, "leads.assign");
   const canEditLeads = can(session.role, "leads.edit");
   const canDeleteLeads = session.role === "SUPER_ADMIN" && can(session.role, "leads.delete");
   const canExportLeads = can(session.role, "leads.export");
@@ -718,11 +725,7 @@ async function LeadsContent({
                     )
                   : null;
                 const hasBeenUpdated = lead.updatedAt.getTime() > lead.createdAt.getTime();
-                const eligibleAssignees = activeUsers.filter((user) =>
-                  user.role !== "STAFF" ||
-                  (lead.category !== null && user.categories.includes(lead.category)),
-                );
-                const currentOwnerIsEligible = eligibleAssignees.some(
+                const currentOwnerIsEligible = activeUsers.some(
                   (user) => user.id === lead.assignedTo,
                 );
 
@@ -776,7 +779,7 @@ async function LeadsContent({
                       )}
                     </td>
                     <td className="px-4 py-2 text-sm">
-                      {canEditLeads ? (
+                      {canAssignLeads ? (
                         <form action={assignLeadAction} className="flex min-w-[190px] items-center gap-2">
                           <input type="hidden" name="leadId" value={lead.id} />
                           <label className="sr-only" htmlFor={`lead-assignee-${lead.id}`}>
@@ -794,9 +797,10 @@ async function LeadsContent({
                                 {lead.assignedToName ?? "Current owner unavailable"}
                               </option>
                             )}
-                            {eligibleAssignees.map((user) => (
+                            {activeUsers.map((user) => (
                               <option key={user.id} value={user.id}>
                                 {user.fullName}
+                                {user.categories.length ? ` (${user.categories.join(", ")})` : ""}
                               </option>
                             ))}
                           </select>

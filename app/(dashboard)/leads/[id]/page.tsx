@@ -9,11 +9,13 @@ import {
   Package,
   PhoneCall,
   Plane,
+  UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/src/db";
+import { assignLeadAction } from "@/src/features/leads/actions";
 import {
   followups,
   leadQueries,
@@ -69,6 +71,7 @@ export default async function LeadDetailsPage({
   const [lead] = await db
     .select({
       id: leads.id,
+      assignedTo: leads.assignedTo,
       name: leads.name,
       phone: leads.phone,
       alternatePhone: leads.alternatePhone,
@@ -101,9 +104,16 @@ export default async function LeadDetailsPage({
     .where(and(eq(leads.id, parsedId.data), isNull(leads.deletedAt)))
     .limit(1);
 
-  if (!lead || (assignedCategories && (!lead.category || !assignedCategories.includes(lead.category)))) notFound();
+  if (
+    !lead ||
+    (assignedCategories &&
+      lead.assignedTo !== session.userId &&
+      (!lead.category || !assignedCategories.includes(lead.category)))
+  ) {
+    notFound();
+  }
 
-  const [followUpRows, nextFollowUpRows, assignmentQueryRows] = await Promise.all([
+  const [followUpRows, nextFollowUpRows, assignmentQueryRows, activeUserRows] = await Promise.all([
     db
       .select({
         id: followups.id,
@@ -145,7 +155,24 @@ export default async function LeadDetailsPage({
       .where(eq(leadQueries.leadId, lead.id))
       .orderBy(desc(leadQueries.assignedAt))
       .limit(20),
+    db
+      .select({
+        id: users.id,
+        fullName: users.fullName,
+        category: userLeadCategories.category,
+      })
+      .from(users)
+      .leftJoin(userLeadCategories, eq(userLeadCategories.userId, users.id))
+      .where(and(eq(users.active, true), isNull(users.deletedAt)))
+      .orderBy(users.fullName),
   ]);
+  const activeUsers = [...new Map(activeUserRows.map((user) => [user.id, {
+    id: user.id,
+    fullName: user.fullName,
+    categories: activeUserRows
+      .filter((row) => row.id === user.id && row.category)
+      .map((row) => row.category!),
+  }])).values()];
 
   const sourceEntries = Object.entries(lead.sourceData ?? {});
   const whatsappUrl = getWhatsAppUrl(lead.alternatePhone ?? lead.phone);
@@ -335,6 +362,51 @@ export default async function LeadDetailsPage({
               </div>
             )}
           </section>
+
+          {can(session.role, "leads.assign") && (
+            <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+              <div className="mb-4 flex items-center gap-2">
+                <UserRound className="h-4 w-4 text-primary" />
+                <div>
+                  <h2 className="font-semibold tracking-tight">Lead owner</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Assign this lead to a team member, including another department.
+                  </p>
+                </div>
+              </div>
+              <form action={assignLeadAction} className="flex flex-col gap-2 sm:flex-row">
+                <input type="hidden" name="leadId" value={lead.id} />
+                <label className="sr-only" htmlFor={`lead-assignee-${lead.id}`}>
+                  Assign {lead.name} to a team member
+                </label>
+                <select
+                  id={`lead-assignee-${lead.id}`}
+                  name="assignedTo"
+                  defaultValue={lead.assignedTo ?? ""}
+                  className="field-control h-10 min-w-0 flex-1 px-3 text-sm outline-none"
+                >
+                  <option value="">Unassigned</option>
+                  {lead.assignedTo && !activeUsers.some((user) => user.id === lead.assignedTo) && (
+                    <option value={lead.assignedTo} disabled>
+                      Current owner unavailable
+                    </option>
+                  )}
+                  {activeUsers.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.fullName}
+                      {user.categories.length ? ` (${user.categories.join(", ")})` : ""}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  className="h-10 shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  Assign owner
+                </button>
+              </form>
+            </section>
+          )}
 
           <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-5">

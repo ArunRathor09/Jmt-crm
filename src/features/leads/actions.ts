@@ -538,7 +538,7 @@ export async function bulkDeleteLeadsAction(leadIds: string[]) {
 export async function assignLeadAction(formData: FormData) {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (!can(session.role, "leads.edit")) {
+  if (!can(session.role, "leads.assign")) {
     throw new Error("You do not have permission to assign leads.");
   }
 
@@ -557,34 +557,33 @@ export async function assignLeadAction(formData: FormData) {
 
   const assigneeId = parsed.data.assignedTo || null;
   const [lead] = await db
-    .select({ category: leads.category })
+    .select({ category: leads.category, assignedTo: leads.assignedTo })
     .from(leads)
     .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
     .limit(1);
   if (!lead) throw new Error("This lead was not found or is no longer active.");
+  if (session.role === "STAFF" && lead.assignedTo !== session.userId) {
+    const categoryAccess = lead.category
+      ? await db
+          .select({ category: userLeadCategories.category })
+          .from(userLeadCategories)
+          .where(and(
+            eq(userLeadCategories.userId, session.userId),
+            eq(userLeadCategories.category, lead.category),
+          ))
+          .limit(1)
+      : [];
+    if (!categoryAccess.length) {
+      throw new Error("You do not have access to assign this lead.");
+    }
+  }
   if (assigneeId) {
     const [activeAssignee] = await db
-      .select({ id: users.id, role: users.role })
+      .select({ id: users.id })
       .from(users)
       .where(and(eq(users.id, assigneeId), eq(users.active, true), isNull(users.deletedAt)))
       .limit(1);
     if (!activeAssignee) throw new Error("Choose an active team member.");
-    if (!lead.category && activeAssignee.role === "STAFF") {
-      throw new Error("Choose a lead category before assigning it to a staff member.");
-    }
-    if (lead.category && activeAssignee.role === "STAFF") {
-      const [categoryAccess] = await db
-        .select({ userId: userLeadCategories.userId })
-        .from(userLeadCategories)
-        .where(and(
-          eq(userLeadCategories.userId, assigneeId),
-          eq(userLeadCategories.category, lead.category),
-        ))
-        .limit(1);
-      if (!categoryAccess) {
-        throw new Error("This team member is not assigned to the lead’s work category.");
-      }
-    }
   }
 
   const [updatedLead] = await db

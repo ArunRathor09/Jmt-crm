@@ -4,6 +4,7 @@ export type Permission =
   | "leads.view"
   | "leads.create"
   | "leads.edit"
+  | "leads.assign"
   | "leads.delete"
   | "leads.export"
   | "customers.view"
@@ -18,6 +19,7 @@ const roleDefaults: Record<AuthRole, Permission[]> = {
     "leads.view",
     "leads.create",
     "leads.edit",
+    "leads.assign",
     "leads.delete",
     "leads.export",
     "customers.view",
@@ -31,11 +33,12 @@ const roleDefaults: Record<AuthRole, Permission[]> = {
     "leads.view",
     "leads.create",
     "leads.edit",
+    "leads.assign",
     "customers.view",
     "customers.manage",
     "tasks.manage",
   ],
-  STAFF: ["leads.view", "customers.view", "tasks.manage"],
+  STAFF: ["leads.view", "leads.assign", "customers.view", "tasks.manage"],
 };
 
 export function hasRole(role: AuthRole, allowed: AuthRole[]) {
