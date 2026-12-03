@@ -7,6 +7,7 @@ export const loginSchema = z.object({
     .min(3, "Enter your email or username")
     .max(255),
   password: z.string().min(1, "Enter your password").max(128),
+  totpCode: z.string().trim().regex(/^\d{6}$/, "Enter a valid authenticator code").optional(),
 });
 
 export const changePasswordSchema = z

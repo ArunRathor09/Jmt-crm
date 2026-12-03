@@ -1,12 +1,14 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect } from "next/navigation"; 
 import { verify, hash } from "@node-rs/argon2";
 import { eq, or, sql } from "drizzle-orm";
+import { verify as verifyTotp } from "otplib";
 import type { z } from "zod";
 import { db } from "@/src/db";
 import { accountsSecurity, auditLogs, users } from "@/src/db/schema";
+import { decryptSecret } from "@/src/lib/crypto";
 import { createSession, revokeSession } from "@/src/lib/auth/session";
 import { changePasswordSchema, loginSchema } from "./schemas";
 
@@ -46,6 +48,19 @@ export async function loginAction(
     return { ok: false, error: "Invalid credentials" };
   }
 
+  const recordFailedAttempt = async () => {
+    if (!security) return;
+    const failedAttempts = (security.failedAttempts ?? 0) + 1;
+    await db
+      .update(accountsSecurity)
+      .set({
+        failedAttempts,
+        lockedUntil: failedAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(accountsSecurity.userId, user.id));
+  };
+
   let valid = false;
   try {
     valid = await verify(user.passwordHash, parsed.data.password);
@@ -54,18 +69,21 @@ export async function loginAction(
   }
 
   if (!valid) {
-    if (security) {
-      const failedAttempts = (security.failedAttempts ?? 0) + 1;
-      await db
-        .update(accountsSecurity)
-        .set({
-          failedAttempts,
-          lockedUntil: failedAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null,
-          updatedAt: new Date(),
-        })
-        .where(eq(accountsSecurity.userId, user.id));
-    }
+    await recordFailedAttempt();
     return { ok: false, error: "Invalid credentials" };
+  }
+
+  if (user.twoFactorEnabled) {
+    const encryptedSecret = security?.totpSecretEncrypted;
+    const totpCode = parsed.data.totpCode;
+    if (
+      !encryptedSecret ||
+      !totpCode ||
+      !(await verifyTotp({ secret: decryptSecret(encryptedSecret), token: totpCode })).valid
+    ) {
+      await recordFailedAttempt();
+      return { ok: false, error: "Invalid credentials" };
+    }
   }
 
   if (security) {

@@ -27,6 +27,7 @@ import {
   parseLeadCategory,
   leadStatusSchema,
 } from "./schemas";
+import { staffLeadAccessCondition, staffFollowUpAccessCondition } from "./access";
 import { readCsvSourceData, readManualSourceData } from "./source-fields";
 
 export type LeadActionState = {
@@ -298,10 +299,16 @@ export async function scheduleLeadFollowUpAction(
   const [lead] = await db
     .select({ id: leads.id })
     .from(leads)
-    .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
+    .where(
+      and(
+        eq(leads.id, parsed.data.leadId),
+        isNull(leads.deletedAt),
+        session.role === "STAFF" ? staffLeadAccessCondition(session.userId) : undefined,
+      ),
+    )
     .limit(1);
   if (!lead) {
-    return { error: "This lead was not found or is no longer active.", success: false };
+    return { error: "This lead was not found, is no longer active, or is outside your access.", success: false };
   }
 
   await db.insert(followups).values(
@@ -351,6 +358,7 @@ export async function completeLeadFollowUpAction(formData: FormData) {
         eq(followups.id, parsed.data.followUpId),
         inArray(followups.status, ["PENDING", "RESCHEDULED"]),
         isNull(followups.deletedAt),
+        session.role === "STAFF" ? staffFollowUpAccessCondition(session.userId) : undefined,
       ),
     )
     .returning({ leadId: followups.leadId });

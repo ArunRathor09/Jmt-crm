@@ -11,7 +11,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations } from "drizzle-orm";  
 import { sql } from "drizzle-orm";
 
 export const userRoleEnum = pgEnum("user_role", [

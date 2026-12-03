@@ -19,6 +19,7 @@ export default function LoginPage() {
     const result = await loginAction({
       identifier: String(form.get("identifier") ?? ""),
       password: String(form.get("password") ?? ""),
+      totpCode: String(form.get("totpCode") ?? "").trim() || undefined,
     });
     if (!result.ok) {
       setError(result.error);
@@ -106,7 +107,21 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
-
+            <div>
+              <label htmlFor="totpCode" className="mb-2 block text-sm font-medium">
+                Authenticator code <span className="font-normal text-muted-foreground">(if enabled)</span>
+              </label>
+              <input
+                id="totpCode"
+                name="totpCode"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                className="field-control h-11 w-full px-3.5 text-sm outline-none"
+                placeholder="6-digit code"
+              />
+            </div>
 
             {error && (
               <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">

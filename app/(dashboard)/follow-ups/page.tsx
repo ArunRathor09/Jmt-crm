@@ -13,6 +13,7 @@ import { db } from "@/src/db";
 import { customers, followups, leads, users } from "@/src/db/schema";
 import { completeLeadFollowUpAction } from "@/src/features/leads/actions";
 import { formatDate } from "@/src/features/leads/format";
+import { staffFollowUpAccessCondition } from "@/src/features/leads/access";
 import { can } from "@/src/lib/auth/rbac";
 import { getSession } from "@/src/lib/auth/session";
 
@@ -74,7 +75,9 @@ export default async function FollowUpsPage({
     conditions.push(activeStatuses);
   }
 
-  const [statsResult, followUpRows] = await Promise.all([
+  const followUpAccess =
+    session.role === "STAFF" ? staffFollowUpAccessCondition(session.userId) : undefined;
+  const [statsRows, followUpRows] = await Promise.all([
     db.execute<{
       openCount: number;
       todayCount: number;
@@ -99,6 +102,7 @@ export default async function FollowUpsPage({
         )::int as "completedCount"
       from ${followups}
       where ${followups.deletedAt} is null
+      ${followUpAccess ? sql`and ${followUpAccess}` : sql``}
     `),
     db
       .select({
@@ -117,11 +121,11 @@ export default async function FollowUpsPage({
       .leftJoin(leads, sql`${followups.leadId} = ${leads.id}`)
       .leftJoin(customers, sql`${followups.customerId} = ${customers.id}`)
       .leftJoin(users, sql`${followups.assignedTo} = ${users.id}`)
-      .where(and(...conditions))
+      .where(and(...conditions, followUpAccess))
       .orderBy(view === "completed" ? desc(followups.updatedAt) : asc(followups.dueAt))
       .limit(FOLLOW_UPS_PER_PAGE),
   ]);
-  const stats = statsResult.rows[0];
+  const stats = statsRows.rows[0];
   if (!stats) throw new Error("Follow-up summary query returned no result.");
 
   const canCompleteFollowUps =
