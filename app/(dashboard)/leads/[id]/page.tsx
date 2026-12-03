@@ -17,6 +17,7 @@ import { z } from "zod";
 import { db } from "@/src/db";
 import { assignLeadAction } from "@/src/features/leads/actions";
 import {
+  auditLogs,
   followups,
   leadQueries,
   leadSources,
@@ -113,7 +114,7 @@ export default async function LeadDetailsPage({
     notFound();
   }
 
-  const [followUpRows, nextFollowUpRows, assignmentQueryRows, activeUserRows] = await Promise.all([
+  const [followUpRows, nextFollowUpRows, assignmentQueryRows, assignmentHistoryRows, activeUserRows] = await Promise.all([
     db
       .select({
         id: followups.id,
@@ -154,6 +155,25 @@ export default async function LeadDetailsPage({
       .leftJoin(users, eq(leadQueries.assignedTo, users.id))
       .where(eq(leadQueries.leadId, lead.id))
       .orderBy(desc(leadQueries.assignedAt))
+      .limit(20),
+    db
+      .select({
+        id: auditLogs.id,
+        actorName: users.fullName,
+        before: auditLogs.before,
+        after: auditLogs.after,
+        createdAt: auditLogs.createdAt,
+      })
+      .from(auditLogs)
+      .leftJoin(users, eq(auditLogs.actorId, users.id))
+      .where(
+        and(
+          eq(auditLogs.entityType, "LEAD"),
+          eq(auditLogs.entityId, lead.id),
+          eq(auditLogs.action, "LEAD_ASSIGNED"),
+        ),
+      )
+      .orderBy(desc(auditLogs.createdAt))
       .limit(20),
     db
       .select({
@@ -282,6 +302,60 @@ export default async function LeadDetailsPage({
 
       <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="space-y-6">
+          <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold tracking-tight">Assignment history</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Who assigned this lead and to which team member.
+                </p>
+              </div>
+              <UserRound className="mt-1 h-4 w-4 text-primary" />
+            </div>
+            {assignmentHistoryRows.length === 0 ? (
+              <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+                This lead has not been assigned yet.
+              </p>
+            ) : (
+              <ol className="space-y-4">
+                {assignmentHistoryRows.map((entry) => {
+                  const beforeChange =
+                    entry.before && typeof entry.before === "object"
+                      ? entry.before as Record<string, unknown>
+                      : null;
+                  const afterChange =
+                    entry.after && typeof entry.after === "object"
+                      ? entry.after as Record<string, unknown>
+                      : null;
+                  const beforeId =
+                    typeof beforeChange?.assignedTo === "string" ? beforeChange.assignedTo : null;
+                  const afterId =
+                    typeof afterChange?.assignedTo === "string" ? afterChange.assignedTo : null;
+                  const beforeName =
+                    activeUsers.find((user) => user.id === beforeId)?.fullName ?? "Unassigned";
+                  const afterName =
+                    activeUsers.find((user) => user.id === afterId)?.fullName ??
+                    (afterId ? "Former team member" : "Unassigned");
+                  return (
+                    <li key={entry.id} className="rounded-lg border bg-muted/10 p-3.5">
+                      <p className="text-sm font-medium">
+                        {beforeId ? `${beforeName} → ${afterName}` : `Assigned to ${afterName}`}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {entry.actorName ?? "Former team member"} · {formatDate(entry.createdAt)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {assignmentHistoryRows.length === 20 && (
+              <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
+                Showing the latest 20 assignment changes.
+              </p>
+            )}
+          </section>
+
           <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-5">
               <h2 className="font-semibold tracking-tight">Contact and lead details</h2>

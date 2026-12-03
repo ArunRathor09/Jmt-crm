@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/src/db";
 import {
+  auditLogs,
   followups,
   customers,
   leadQueries,
@@ -179,6 +180,7 @@ async function insertLead(draft: LeadDraft, userId: string) {
       budget: draft.budget ?? references.packagePrice,
       status: draft.status,
       priority: draft.priority,
+      isExisting: draft.category !== null,
       createdBy: userId,
     })
     .onConflictDoNothing()
@@ -199,6 +201,10 @@ async function insertLead(draft: LeadDraft, userId: string) {
       priority: draft.priority,
       createdBy: userId,
     });
+    await db
+      .update(leads)
+      .set({ isExisting: true, updatedAt: new Date(), version: sql`${leads.version} + 1` })
+      .where(eq(leads.id, createdLead.id));
   }
 
   return { error: null };
@@ -309,6 +315,10 @@ export async function scheduleLeadFollowUpAction(
       createdBy: session.userId,
     })),
   );
+  await db
+    .update(leads)
+    .set({ isExisting: true, updatedAt: new Date(), version: sql`${leads.version} + 1` })
+    .where(eq(leads.id, lead.id));
 
   revalidatePath("/leads");
   revalidatePath(`/leads/${lead.id}`);
@@ -557,7 +567,15 @@ export async function assignLeadAction(formData: FormData) {
 
   const assigneeId = parsed.data.assignedTo || null;
   const [lead] = await db
-    .select({ category: leads.category, assignedTo: leads.assignedTo })
+    .select({
+      category: leads.category,
+      assignedTo: leads.assignedTo,
+      hasFollowUp: exists(
+        db.select({ id: followups.id })
+          .from(followups)
+          .where(and(eq(followups.leadId, leads.id), isNull(followups.deletedAt))),
+      ),
+    })
     .from(leads)
     .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
     .limit(1);
@@ -590,6 +608,7 @@ export async function assignLeadAction(formData: FormData) {
     .update(leads)
     .set({
       assignedTo: assigneeId,
+      isExisting: Boolean(assigneeId || lead.category || lead.hasFollowUp),
       updatedBy: session.userId,
       updatedAt: new Date(),
       version: sql`${leads.version} + 1`,
@@ -597,6 +616,15 @@ export async function assignLeadAction(formData: FormData) {
     .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
     .returning({ id: leads.id });
   if (!updatedLead) throw new Error("This lead was not found or is no longer active.");
+
+  await db.insert(auditLogs).values({
+    actorId: session.userId,
+    action: "LEAD_ASSIGNED",
+    entityType: "LEAD",
+    entityId: updatedLead.id,
+    before: { assignedTo: lead.assignedTo },
+    after: { assignedTo: assigneeId },
+  });
 
   revalidatePath("/leads");
   revalidatePath(`/leads/${updatedLead.id}`);
@@ -622,10 +650,26 @@ export async function updateLeadCategoryAction(formData: FormData) {
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid lead category.");
   }
 
+  const [lead] = await db
+    .select({
+      category: leads.category,
+      assignedTo: leads.assignedTo,
+      hasFollowUp: exists(
+        db.select({ id: followups.id })
+          .from(followups)
+          .where(and(eq(followups.leadId, leads.id), isNull(followups.deletedAt))),
+      ),
+    })
+    .from(leads)
+    .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
+    .limit(1);
+  if (!lead) throw new Error("This lead was not found or is no longer active.");
+
   const [updatedLead] = await db
     .update(leads)
     .set({
       category: parsed.data.category || null,
+      isExisting: Boolean(parsed.data.category || lead.assignedTo || lead.hasFollowUp),
       updatedBy: session.userId,
       updatedAt: new Date(),
       version: sql`${leads.version} + 1`,
@@ -633,6 +677,15 @@ export async function updateLeadCategoryAction(formData: FormData) {
     .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
     .returning({ id: leads.id });
   if (!updatedLead) throw new Error("This lead was not found or is no longer active.");
+
+  await db.insert(auditLogs).values({
+    actorId: session.userId,
+    action: "LEAD_CATEGORY_UPDATED",
+    entityType: "LEAD",
+    entityId: updatedLead.id,
+    before: { category: lead.category },
+    after: { category: parsed.data.category || null },
+  });
 
   revalidatePath("/leads");
   revalidatePath(`/leads/${updatedLead.id}`);
@@ -987,6 +1040,7 @@ export async function importLeadsAction(
         budget: draft.budget ?? packagePriceById.get(draft.packageId ?? "") ?? null,
         status: draft.status,
         priority: draft.priority,
+        isExisting: draft.category !== null,
         createdBy: session.userId,
         createdAt: new Date(Date.now() + index),
       })),
@@ -1034,6 +1088,10 @@ export async function importLeadsAction(
   });
   if (followUpValues.length > 0) {
     await db.insert(followups).values(followUpValues);
+    await db
+      .update(leads)
+      .set({ isExisting: true, updatedAt: new Date(), version: sql`${leads.version} + 1` })
+      .where(inArray(leads.id, followUpValues.map(({ leadId }) => leadId)));
   }
 
   revalidatePath("/leads");
