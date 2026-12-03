@@ -534,23 +534,17 @@ async function LeadsContent({
                   <Plus className="h-4 w-4" />
                   Add lead
                 </Link>
-                <Link
-                  href="/leads/add#csv-import"
-                  className="inline-flex h-9 items-center gap-2 rounded-xl border bg-background px-3.5 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-accent sm:text-sm"
-                >
-                  <Upload className="h-4 w-4" />
-                  Import
-                </Link>
+                {!isExistingView && (
+                  <Link
+                    href="/leads/add#csv-import"
+                    className="inline-flex h-9 items-center gap-2 rounded-xl border bg-background px-3.5 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-accent sm:text-sm"
+                  >
+                    <Upload aria-hidden="true" className="h-4 w-4" />
+                    Import
+                  </Link>
+                )}
               </>
             )}
-            <Link
-              href={hrefForView("existing")}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border bg-background px-3.5 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-accent sm:text-sm"
-            >
-              <Users className="h-4 w-4" />
-              Existing leads
-            </Link>
-            {canSelectLeads && <LeadBulkActions />}
           </div>
         </header>
 
@@ -567,13 +561,25 @@ async function LeadsContent({
                 <Users className="h-4 w-4" />
               </span>
               <div>
-                <h2 id="lead-summary-heading" className="font-semibold tracking-tight">Lead summary</h2>
+                <h2 id="lead-summary-heading" className="font-semibold tracking-tight">
+                  {isExistingView ? "Existing leads" : "Lead summary"}
+                </h2>
                 <p className="text-xs text-muted-foreground">
                   Showing <span className="font-semibold tabular-nums text-foreground">{totalLeads}</span> matching {totalLeads === 1 ? "lead" : "leads"}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/75 p-1.5 shadow-sm">
+            {isExistingView && can(session.role, "leads.create") && (
+              <Link
+                href="/leads/add#csv-import"
+                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-primary/20 bg-card px-3 text-xs font-semibold text-primary transition-colors hover:border-primary/40 hover:bg-primary/5 sm:text-sm"
+              >
+                <Upload aria-hidden="true" className="h-4 w-4" />
+                Import leads
+              </Link>
+            )}
+            {canSelectLeads && <LeadBulkActions />}
             <div className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/70 p-1">
               <Link
                 href={hrefForView("new")}

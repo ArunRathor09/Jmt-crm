@@ -109,7 +109,7 @@ body {
 }
 
 .leads-workspace {
-  height: calc(98dvh - 1rem);
+  height: calc(100dvh - 1rem);
   margin-block: -0.5rem;
   min-height: 480px;
 }
