@@ -13,7 +13,16 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { ArrowRight, Eye, Plus, Search, Upload, Users } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  Eye,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Upload,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -487,6 +496,16 @@ async function LeadsContent({
   const canExportLeads = can(session.role, "leads.export");
   const canSelectLeads = canDeleteLeads || canExportLeads;
   const canScheduleFollowUp = canEditLeads || can(session.role, "tasks.manage");
+  const activeFilterCount = [
+    search,
+    selectedCategory,
+    selectedStatus,
+    selectedPriority,
+    selectedAssignee,
+    selectedQueryStatus,
+    selectedPackageId,
+    selectedDateRange || selectedFromDate || selectedToDate,
+  ].filter(Boolean).length;
   const hrefForView = (view: "new" | "existing") => {
     const query = new URLSearchParams(filterState);
     query.delete("page");
@@ -511,15 +530,15 @@ async function LeadsContent({
     >
       <div className={`workspace-page leads-workspace flex min-h-0 flex-col gap-2 overflow-hidden ${isExistingView ? "leads-existing-workspace" : ""}`}>
         <LeadAutoRefresh />
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 px-4 py-2.5 shadow-sm shadow-primary/[0.03]">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 px-4 py-3 text-white shadow-lg shadow-slate-950/10 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/15 bg-primary/10 text-primary">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/10 text-sky-300 shadow-inner shadow-white/5">
               <Users className="h-[18px] w-[18px]" />
             </span>
             <div className="min-w-0">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">Sales workspace</p>
-              <h1 className="text-xl font-semibold tracking-tight">Leads</h1>
-              <p className="hidden text-xs text-muted-foreground sm:block">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-sky-300">Sales workspace</p>
+              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Leads</h1>
+              <p className="hidden text-xs text-white/65 sm:block">
                 Manage ownership, pipeline stages, and follow-ups.
               </p>
             </div>
@@ -529,7 +548,7 @@ async function LeadsContent({
               <>
                 <Link
                   href="/leads/add"
-                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md sm:text-sm"
+                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-xs font-semibold text-slate-950 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-slate-100 hover:shadow-md sm:text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   Add lead
@@ -537,7 +556,7 @@ async function LeadsContent({
                 {!isExistingView && (
                   <Link
                     href="/leads/add#csv-import"
-                    className="inline-flex h-9 items-center gap-2 rounded-xl border bg-background px-3.5 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-accent sm:text-sm"
+                    className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/15 sm:text-sm"
                   >
                     <Upload aria-hidden="true" className="h-4 w-4" />
                     Import
@@ -610,26 +629,34 @@ async function LeadsContent({
                 </span>
               </Link>
             </div>
-            <button
-              type="submit"
-              form="leads-filter-form"
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <Search aria-hidden="true" className="h-4 w-4" />
-              Apply
-            </button>
             </div>
           </div>
           </div>
 
+          <details open={activeFilterCount > 0} className="group mt-3">
+            <summary className={`flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm transition-colors [&::-webkit-details-marker]:hidden ${isExistingView ? "border-emerald-600/20 bg-emerald-500/[0.06] text-emerald-800 hover:bg-emerald-500/10 dark:text-emerald-200" : "border-primary/15 bg-background/80 text-foreground hover:border-primary/30 hover:bg-primary/[0.04]"}`}>
+              <span className="inline-flex items-center gap-2">
+                <SlidersHorizontal aria-hidden="true" className={`h-4 w-4 ${isExistingView ? "text-emerald-700 dark:text-emerald-300" : "text-primary"}`} />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums ${isExistingView ? "bg-emerald-600 text-white" : "bg-primary text-primary-foreground"}`}>
+                    {activeFilterCount}
+                  </span>
+                )}
+                <span className="hidden text-xs font-normal text-muted-foreground sm:inline">
+                  {activeFilterCount > 0 ? "Filters active" : "Search and refine lead list"}
+                </span>
+              </span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
           <LeadsFilterForm
             key={filterState.toString()}
             action="/leads"
-            className="rounded-xl border border-border/80 bg-background/75 shadow-inner"
+            className="mt-2 space-y-3 rounded-xl border border-border/70 bg-background/75 p-3 shadow-inner sm:p-4"
           >
             <input type="hidden" name="view" value={isExistingView ? "existing" : "new"} />
-            <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-              <div className="relative min-w-0">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
+              <div className="relative min-w-0 min-[420px]:col-span-2 sm:col-span-1">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -722,29 +749,37 @@ async function LeadsContent({
                 <option value="CLOSED">Closed queries</option>
                 <option value="NONE">No query</option>
               </select>
-              {(search ||
-                selectedStatus ||
-                selectedCategory ||
-                selectedPriority ||
-                selectedAssignee ||
-                selectedQueryStatus ||
-                selectedPackageId ||
-                selectedDateRange ||
-                selectedFromDate ||
-                selectedToDate) && (
-                <Link
-                  href={isExistingView ? "/leads?view=existing" : "/leads"}
-                  className="inline-flex h-10 items-center justify-center rounded-lg border border-input bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground sm:text-sm"
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {activeFilterCount > 0
+                  ? `${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} active`
+                  : "Use filters to narrow this list."}
+              </p>
+              <div className="flex items-center gap-2">
+                {activeFilterCount > 0 && (
+                  <Link
+                    href={isExistingView ? "/leads?view=existing" : "/leads"}
+                    className="inline-flex h-9 items-center justify-center rounded-lg border border-input bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground"
+                  >
+                    Clear all
+                  </Link>
+                )}
+                <button
+                  type="submit"
+                  className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold shadow-sm transition-colors ${isExistingView ? "bg-emerald-700 text-white hover:bg-emerald-800" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
                 >
-                  Clear
-                </Link>
-              )}
+                  <Search aria-hidden="true" className="h-3.5 w-3.5" />
+                  Apply filters
+                </button>
+              </div>
             </div>
           </LeadsFilterForm>
+          </details>
         </div>
 
         <div className={`isolate min-h-0 flex-1 overflow-auto overscroll-contain ${isExistingView ? "bg-gradient-to-b from-emerald-500/[0.025] to-transparent" : ""}`}>
-          <table className="w-full min-w-0 border-separate border-spacing-0 text-left text-xs sm:text-sm min-[1800px]:min-w-[1300px]">
+          <table className={`w-full min-w-0 border-separate border-spacing-0 text-left text-xs sm:text-sm min-[1800px]:min-w-[1300px] ${isExistingView ? "existing-leads-table" : ""}`}>
             <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 {canSelectLeads && (
@@ -753,14 +788,14 @@ async function LeadsContent({
                   </th>
                 )}
                 <th className={`sticky top-0 z-40 hidden w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:table-cell sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
-                <th className={`sticky top-0 z-40 w-[120px] min-w-[120px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-11 sm:left-[108px]" : "left-0 sm:left-16"}`}>Lead name</th>
+                <th className={`sticky top-0 z-40 w-[104px] min-w-[104px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-11 sm:left-[108px]" : "left-0 sm:left-16"}`}>Lead name</th>
                 <th className="sticky top-0 z-30 hidden min-w-[140px] bg-muted px-3 py-2.5 font-semibold lg:table-cell">Phone</th>
                 <th className="sticky top-0 z-30 hidden min-w-[190px] bg-muted px-3 py-2.5 font-semibold min-[1400px]:table-cell">Email</th>
                 <th className="sticky top-0 z-30 hidden min-w-[110px] bg-muted px-3 py-2.5 font-semibold md:table-cell">Category</th>
                 <th className="sticky top-0 z-30 hidden min-w-[180px] bg-muted px-3 py-2.5 font-semibold min-[1400px]:table-cell">User Assigned</th>
                 <th className="sticky top-0 z-30 hidden min-w-[170px] bg-muted px-3 py-2.5 font-semibold min-[1800px]:table-cell">Query</th>
                 <th className="sticky top-0 z-30 hidden min-w-[170px] bg-muted px-3 py-2.5 font-semibold min-[1800px]:table-cell">Next follow-up</th>
-                <th className="sticky right-0 top-0 z-40 w-24 min-w-24 border-l bg-muted px-1.5 py-2.5 text-right font-semibold sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
+                <th className="sticky right-0 top-0 z-40 w-[5.5rem] min-w-[5.5rem] border-l bg-muted px-1 py-2.5 text-right font-semibold sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -792,7 +827,7 @@ async function LeadsContent({
                     <td className={`sticky z-20 hidden w-14 min-w-14 border-r bg-card px-2 py-2 text-xs font-medium tabular-nums text-muted-foreground group-hover:bg-muted sm:table-cell sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>
                       {(page - 1) * LEADS_PER_PAGE + index + 1}
                     </td>
-                    <td className={`sticky z-20 w-[120px] min-w-[120px] border-r bg-card px-2 py-2 group-hover:bg-muted sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-11 sm:left-[108px]" : "left-0 sm:left-16"}`}>
+                    <td className={`sticky z-20 w-[104px] min-w-[104px] border-r bg-card px-2 py-2 group-hover:bg-muted sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-11 sm:left-[108px]" : "left-0 sm:left-16"}`}>
                       <Link
                         href={`/leads/${lead.id}`}
                         className="block truncate font-semibold text-foreground hover:text-primary"
@@ -903,7 +938,7 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">Not scheduled</span>
                       )}
                     </td>
-                    <td className="sticky right-0 z-20 w-24 min-w-24 border-l bg-card px-1.5 py-2 group-hover:bg-muted sm:w-32 sm:min-w-32 sm:px-2">
+                    <td className="sticky right-0 z-20 w-[5.5rem] min-w-[5.5rem] border-l bg-card px-1 py-2 group-hover:bg-muted sm:w-32 sm:min-w-32 sm:px-2">
                       <div className="flex items-center justify-end gap-1 sm:gap-2">
                         <Link
                           href={`/leads/${lead.id}`}

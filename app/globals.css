@@ -118,6 +118,16 @@ body {
   height: calc(98dvh - 1rem);
 }
 
+.existing-leads-table thead th {
+  background-color: #ecfdf5;
+  color: #065f46;
+}
+
+.dark .existing-leads-table thead th {
+  background-color: color-mix(in oklch, #064e3b 58%, var(--muted));
+  color: #a7f3d0;
+}
+
 .scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
