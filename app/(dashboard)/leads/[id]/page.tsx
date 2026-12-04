@@ -526,7 +526,7 @@ export default async function LeadDetailsPage({
               {followUpRows.map((followUp, index) => (
                 <li key={followUp.id} className="relative flex gap-3">
                   {index < followUpRows.length - 1 && (
-                    <span aria-hidden="true" className="absolute left-[7px] top-5 h-full w-px bg-border" />
+                    <span aria-hidden="true" className="absolute left-[0.4375rem] top-5 h-full w-px bg-border" />
                   )}
                   <span
                     className={`relative mt-1 h-4 w-4 shrink-0 rounded-full border-4 border-background ${
@@ -536,7 +536,7 @@ export default async function LeadDetailsPage({
                   <div className="min-w-0 flex-1 pb-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-medium">{followUp.type.replaceAll("_", " ")}</p>
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
                         {followUp.status.replaceAll("_", " ")}
                       </span>
                     </div>
@@ -589,7 +589,7 @@ export default async function LeadDetailsPage({
                         {query.assigneeName ?? "Former team member"}
                       </p>
                       <span
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold ${
                           query.status === "OPEN"
                             ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                             : "bg-muted text-muted-foreground"

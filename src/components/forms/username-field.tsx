@@ -63,19 +63,19 @@ export function UsernameField({ serverError }: { serverError?: string }) {
         <p
           id="create-user-username-error"
           role="alert"
-          className="mt-1.5 text-[11px] leading-4 text-destructive"
+          className="mt-1.5 text-[0.6875rem] leading-4 text-destructive"
         >
           {error}
         </p>
       ) : valid ? (
-        <p className="mt-1.5 flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400">
+        <p className="mt-1.5 flex items-center gap-1 text-[0.625rem] text-emerald-700 dark:text-emerald-400">
           <CheckCircle2 className="h-3 w-3" />
           Username looks good. Use it or the work email to sign in.
         </p>
       ) : (
         <p
           id="create-user-username-help"
-          className="mt-1.5 text-[10px] leading-4 text-muted-foreground"
+          className="mt-1.5 text-[0.625rem] leading-4 text-muted-foreground"
         >
           Example: <span className="font-medium text-foreground">rahul.sharma</span>. Use letters, numbers, dots, underscores, or hyphens.
         </p>

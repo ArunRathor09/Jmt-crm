@@ -115,7 +115,7 @@ export function PackageCreateForm() {
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-background text-primary shadow-sm">
               <Compass aria-hidden="true" className="h-5 w-5" />
             </span>
-            <span className="rounded-full border bg-background/80 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+            <span className="rounded-full border bg-background/80 px-2.5 py-1 text-[0.6875rem] font-semibold text-muted-foreground">
               {category === "DOMESTIC" ? "Domestic" : "International"}
             </span>
           </div>

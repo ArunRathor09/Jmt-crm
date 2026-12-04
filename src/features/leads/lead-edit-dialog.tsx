@@ -21,6 +21,7 @@ import {
 } from "./actions";
 import { formatDate } from "./format";
 import { LeadFollowUpForm } from "./lead-follow-up-form";
+import { LeadAssigneePicker } from "./lead-assignee-picker";
 import { leadCategories } from "./schemas";
 
 type LeadCategory = (typeof leadCategories)[number];
@@ -52,8 +53,8 @@ export function LeadEditDialog({
   assignedTo,
   assignedToName,
   assignmentQuery,
-  activeUsers,
   canEdit,
+  canAssign,
   canScheduleFollowUp,
 }: {
   leadId: string;
@@ -64,16 +65,13 @@ export function LeadEditDialog({
   assignedTo: string | null;
   assignedToName: string | null;
   assignmentQuery: AssignmentQuery | null;
-  activeUsers: { id: string; fullName: string }[];
   canEdit: boolean;
+  canAssign: boolean;
   canScheduleFollowUp: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const inactiveAssignee =
-    assignedTo !== null && !activeUsers.some((user) => user.id === assignedTo);
-
   useEffect(() => {
     if (!open) return;
 
@@ -181,7 +179,10 @@ export function LeadEditDialog({
                       </button>
                     </form>
                   </section>
-
+                </>
+              )}
+              {canEdit && (
+                <>
                   <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25">
                     <div className="mb-3 flex items-center gap-2">
                       <Workflow className="h-4 w-4 text-primary" />
@@ -215,7 +216,11 @@ export function LeadEditDialog({
                       </button>
                     </form>
                   </section>
+                </>
+              )}
 
+              {canAssign && (
+                <>
                   <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25">
                     <div className="mb-3 flex items-center gap-2">
                       <UserRound className="h-4 w-4 text-primary" />
@@ -226,27 +231,15 @@ export function LeadEditDialog({
                     </div>
                     <form action={assignLeadAction} className="flex flex-col gap-2 sm:flex-row">
                       <input type="hidden" name="leadId" value={leadId} />
-                      <label className="sr-only" htmlFor={`edit-assignee-${leadId}`}>
-                        User Assigned
-                      </label>
-                      <select
+                      <LeadAssigneePicker
                         id={`edit-assignee-${leadId}`}
                         name="assignedTo"
-                        defaultValue={assignedTo ?? ""}
+                        initialId={assignedTo ?? ""}
+                        initialName={assignedToName ?? "Unassigned"}
+                        leadId={leadId}
+                        label="Search and select an active team member"
                         className="field-control h-10 min-w-0 flex-1 px-3 text-sm outline-none"
-                      >
-                        <option value="">Unassigned</option>
-                        {inactiveAssignee && (
-                          <option value={assignedTo ?? ""} disabled>
-                            Current owner is unavailable for this category
-                          </option>
-                        )}
-                        {activeUsers.map((user) => (
-                          <option key={user.id} value={user.id}>
-                            {user.fullName}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       <button
                         type="submit"
                         className="h-10 rounded-lg border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
@@ -259,13 +252,11 @@ export function LeadEditDialog({
                         Set this lead’s category first to assign it to a staff member.
                       </p>
                     )}
-                    {category && activeUsers.length === 0 && (
-                      <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-                        No active team member is assigned to {category.toLowerCase()} work yet. Add this category in Create User first.
-                      </p>
-                    )}
                   </section>
-
+                </>
+              )}
+              {canEdit && (
+                <>
                   <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25 sm:col-span-2">
                     <div className="mb-3 flex items-center gap-2">
                       <ClipboardList className="h-4 w-4 text-primary" />
@@ -351,7 +342,7 @@ export function LeadEditDialog({
                   <LeadFollowUpForm leadId={leadId} priority={priority} />
                 </section>
               )}
-              {!canEdit && !canScheduleFollowUp && (
+              {!canEdit && !canAssign && !canScheduleFollowUp && (
                 <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
                   You can view this lead, but your role cannot edit its workflow.
                 </p>

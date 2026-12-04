@@ -121,7 +121,7 @@ export default async function DashboardPage() {
       <header className="relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br from-primary via-primary to-[#08284a] px-5 py-6 text-primary-foreground shadow-lg shadow-primary/10 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-7 sm:py-7">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-20 hidden h-64 w-64 rounded-full border-[32px] border-white/10 sm:block"
+          className="pointer-events-none absolute -right-10 -top-20 hidden h-64 w-64 rounded-full border-[2rem] border-white/10 sm:block"
         />
         <div className="relative min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/70">
@@ -216,7 +216,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="shrink-0 text-right">
                   <p
-                    className={`text-[11px] font-semibold ${
+                    className={`text-[0.6875rem] font-semibold ${
                       followup.isOverdue
                         ? "text-destructive"
                         : "text-muted-foreground"

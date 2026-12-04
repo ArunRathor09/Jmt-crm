@@ -156,12 +156,12 @@ export function AppShell({
           }
         }}
         className={`fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-gradient-to-b from-sidebar via-sidebar to-sidebar/95 text-sidebar-foreground shadow-[18px_0_55px_-35px_rgba(2,6,23,0.8)] transition-[width,transform] duration-300 ease-in-out ${
-          collapsed ? "w-[72px]" : "w-[260px]"
+          collapsed ? "w-[4.5rem]" : "w-[16.25rem]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-sidebar-primary/10 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl" />
-        <div className="relative flex h-[76px] shrink-0 items-center gap-3 px-3.5">
+        <div className="relative flex h-[4.75rem] shrink-0 items-center gap-3 px-3.5">
           <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-lg shadow-black/25">
             <Image
               src="/assets/logo.svg"
@@ -174,7 +174,7 @@ export function AppShell({
           </div>
           {!collapsed && <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight">JMT CRM</p>
-            <p className="mt-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">Sales workspace</p>
+            <p className="mt-0.5 truncate text-[0.5625rem] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">Sales workspace</p>
           </div>}
           <button
             type="button"
@@ -189,8 +189,8 @@ export function AppShell({
         <nav aria-label="Primary navigation" className="relative flex-1 space-y-1 overflow-y-auto px-2.5 py-4">
           {!collapsed && (
             <div className="mb-3 flex items-center gap-2 px-3">
-              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_8px] shadow-sidebar-primary/40" />
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-sidebar-foreground/40">
+              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_0.5rem] shadow-sidebar-primary/40" />
+              <p className="text-[0.5625rem] font-bold uppercase tracking-[0.2em] text-sidebar-foreground/40">
                 Workspace
               </p>
             </div>
@@ -209,19 +209,19 @@ export function AppShell({
                 onClick={() => setMobileOpenPath(null)}
                 title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] transition-all duration-200 ${
+                className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[0.8125rem] transition-all duration-200 ${
                   active
                     ? "bg-gradient-to-r from-sidebar-accent/95 via-sidebar-accent/70 to-transparent font-semibold text-sidebar-accent-foreground shadow-lg shadow-black/10"
                     : "text-sidebar-foreground/65 hover:translate-x-0.5 hover:bg-sidebar-accent/45 hover:text-sidebar-accent-foreground"
                 } ${collapsed ? "justify-center" : ""}`}
               >
-                {active && <span aria-hidden="true" className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary shadow-[0_0_10px] shadow-sidebar-primary/50" />}
+                {active && <span aria-hidden="true" className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary shadow-[0_0_0.625rem] shadow-sidebar-primary/50" />}
                 <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-all duration-200 ${active ? "bg-sidebar-primary/15 text-sidebar-primary shadow-inner shadow-sidebar-primary/10" : "text-sidebar-foreground/65 group-hover:scale-110 group-hover:bg-sidebar-accent group-hover:text-sidebar-accent-foreground"}`}>
-                  <Icon className="h-[17px] w-[17px] transition-transform group-hover:scale-105" />
+                  <Icon className="h-[1.0625rem] w-[1.0625rem] transition-transform group-hover:scale-105" />
                 </span>
                 {!collapsed && <span className="truncate">{item.label}</span>}
                 {!collapsed && active && (
-                  <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_10px] shadow-sidebar-primary/60" />
+                  <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_0.625rem] shadow-sidebar-primary/60" />
                 )}
               </Link>
             );
@@ -241,14 +241,14 @@ export function AppShell({
           >
             <span
               aria-hidden="true"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sidebar-primary to-sidebar-primary/70 text-[10px] font-bold text-sidebar-primary-foreground shadow-md shadow-black/20"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sidebar-primary to-sidebar-primary/70 text-[0.625rem] font-bold text-sidebar-primary-foreground shadow-md shadow-black/20"
             >
               {userInitials}
             </span>
             {!collapsed && (
               <span className="min-w-0">
                 <span className="block truncate text-xs font-semibold">{userName}</span>
-                <span className="mt-0.5 block truncate text-[9px] font-semibold uppercase tracking-[0.1em] text-sidebar-primary">
+                <span className="mt-0.5 block truncate text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-sidebar-primary">
                   JMT CRM · {role.replaceAll("_", " ")}
                 </span>
               </span>
@@ -257,7 +257,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => void logoutAction()}
-            className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-sidebar-foreground/60 transition-all hover:translate-x-0.5 hover:bg-destructive/10 hover:text-red-300 ${collapsed ? "justify-center" : ""}`}
+            className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[0.8125rem] font-medium text-sidebar-foreground/60 transition-all hover:translate-x-0.5 hover:bg-destructive/10 hover:text-red-300 ${collapsed ? "justify-center" : ""}`}
             aria-label="Sign out"
             title={collapsed ? "Sign out" : undefined}
           >
@@ -267,7 +267,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className={`transition-[padding] duration-300 ease-in-out ${collapsed ? "lg:pl-[72px]" : "lg:pl-[260px]"}`}>
+      <div className={`transition-[padding] duration-300 ease-in-out ${collapsed ? "lg:pl-[4.5rem]" : "lg:pl-[16.25rem]"}`}>
         <main
           className={`${pathname === "/leads" ? "h-dvh overflow-hidden" : "min-h-screen"} p-[clamp(1rem,2vw,2rem)] pt-14 lg:pt-[clamp(1rem,2vw,2rem)]`}
         >
@@ -309,7 +309,7 @@ export function AppShell({
                 placeholder="Search available pages..."
                 className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
               />
-              <kbd className="rounded border bg-muted px-2 py-1 text-[10px] text-muted-foreground">ESC</kbd>
+              <kbd className="rounded border bg-muted px-2 py-1 text-[0.625rem] text-muted-foreground">ESC</kbd>
             </div>
             <div className="max-h-80 overflow-y-auto p-2">
               {matchingNavItems.length === 0 ? (
@@ -344,7 +344,7 @@ export function AppShell({
                 })
               )}
             </div>
-            <div className="flex items-center gap-4 border-t bg-muted/40 px-4 py-2.5 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-4 border-t bg-muted/40 px-4 py-2.5 text-[0.625rem] text-muted-foreground">
               <span><kbd className="rounded border bg-background px-1 py-0.5 font-mono">↑</kbd> <kbd className="rounded border bg-background px-1 py-0.5 font-mono">↓</kbd> to navigate</span>
               <span><kbd className="rounded border bg-background px-1 py-0.5 font-mono">Enter</kbd> to open</span>
               <span className="ml-auto">JMT CRM</span>

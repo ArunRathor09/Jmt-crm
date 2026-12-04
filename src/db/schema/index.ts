@@ -92,6 +92,15 @@ export const users = pgTable(
     uniqueIndex("users_email_unique").on(table.email),
     uniqueIndex("users_username_unique").on(table.username),
     index("users_role_idx").on(table.role),
+    index("users_email_lower_idx").on(sql`lower(${table.email})`),
+    index("users_username_lower_idx").on(sql`lower(${table.username})`),
+    index("users_full_name_trgm_idx").using("gin", sql`${table.fullName} gin_trgm_ops`),
+    index("users_role_name_live_idx")
+      .on(table.role, table.fullName, table.id)
+      .where(sql`${table.deletedAt} is null`),
+    index("users_active_name_live_idx")
+      .on(table.fullName, table.id)
+      .where(sql`${table.active} = true and ${table.deletedAt} is null`),
   ],
 );
 
@@ -212,6 +221,14 @@ export const leads = pgTable(
       .on(table.market, table.createdAt)
       .where(sql`${table.deletedAt} is null`),
     index("leads_active_created_idx").on(table.createdAt).where(sql`${table.deletedAt} is null`),
+    index("leads_existing_created_idx")
+      .on(table.isExisting, table.createdAt, table.id)
+      .where(sql`${table.deletedAt} is null`),
+    index("leads_name_trgm_idx").using("gin", sql`${table.name} gin_trgm_ops`),
+    index("leads_phone_trgm_idx").using("gin", sql`${table.phone} gin_trgm_ops`),
+    index("leads_email_trgm_idx").using("gin", sql`${table.email} gin_trgm_ops`),
+    index("leads_company_trgm_idx").using("gin", sql`${table.company} gin_trgm_ops`),
+    index("leads_city_trgm_idx").using("gin", sql`${table.city} gin_trgm_ops`),
     uniqueIndex("leads_active_phone_unique").on(table.phone).where(sql`${table.deletedAt} is null`),
     uniqueIndex("leads_lead_number_unique").on(table.leadNumber),
   ],

@@ -227,10 +227,10 @@ export default async function FollowUpsPage({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="truncate font-semibold">{followUp.name}</h3>
-                    <span className="rounded-full border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <span className="rounded-full border bg-background px-2 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
                       {getTypeLabel(followUp.type)}
                     </span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${
                       isOverdue
                         ? "bg-destructive/10 text-destructive"
                         : followUp.status === "COMPLETED"

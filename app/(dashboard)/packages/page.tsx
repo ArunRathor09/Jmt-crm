@@ -58,7 +58,7 @@ export default async function PackagesPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[56.25rem] text-left text-sm">
               <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="px-5 py-3 font-medium">Package</th>
@@ -72,7 +72,7 @@ export default async function PackagesPage() {
               <tbody className="divide-y">
                 {packageRows.map((item) => (
                   <tr key={item.id} className="align-top hover:bg-muted/20">
-                    <td className="max-w-[360px] px-5 py-4">
+                    <td className="max-w-[22.5rem] px-5 py-4">
                       <p className="font-medium">{item.name}</p>
                       {item.description && (
                         <p className="mt-1 text-xs text-muted-foreground">{item.description}</p>

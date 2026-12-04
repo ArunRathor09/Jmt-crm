@@ -72,7 +72,7 @@ export function PasswordField({
               <KeyRound className="h-3.5 w-3.5 text-primary" />
               Password checklist
             </p>
-            <span className="text-[11px] font-medium text-muted-foreground" aria-live="polite">
+            <span className="text-[0.6875rem] font-medium text-muted-foreground" aria-live="polite">
               {completedRequirements === passwordRequirements.length
                 ? "All requirements met"
                 : password.length > 0
@@ -103,7 +103,7 @@ export function PasswordField({
               return (
                 <li
                   key={requirement}
-                  className={`flex items-center gap-1.5 text-[10px] ${
+                  className={`flex items-center gap-1.5 text-[0.625rem] ${
                     complete ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
                   }`}
                 >
@@ -117,8 +117,8 @@ export function PasswordField({
               );
             })}
           </ul>
-          <p className={`border-t border-border/70 text-[10px] leading-4 text-muted-foreground ${
-            compact ? "mt-2 pt-2" : "mt-3 pt-3 text-[11px] leading-5"
+          <p className={`border-t border-border/70 text-[0.625rem] leading-4 text-muted-foreground ${
+            compact ? "mt-2 pt-2" : "mt-3 pt-3 text-[0.6875rem] leading-5"
           }`}>
             Tip: start with a memorable phrase, then add a capital letter, a number, and a symbol. Avoid reusing passwords.
           </p>

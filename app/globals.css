@@ -104,7 +104,7 @@ body {
 
 .workspace-page {
   width: 100%;
-  max-width: 1720px;
+  max-width: 107.5rem;
   margin-inline: auto;
 }
 
@@ -114,7 +114,7 @@ body {
   overflow: hidden;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 63.9375rem) {
   .leads-workspace {
     height: calc(100dvh - 4.5rem);
   }
@@ -131,7 +131,7 @@ body {
 
 @layer components {
   .field-control {
-    border: 1px solid var(--input);
+    border: 0.0625rem solid var(--input);
     border-radius: 0.75rem;
     background-color: var(--card);
     color: var(--foreground);
@@ -152,7 +152,7 @@ body {
   .field-control:focus-visible {
     border-color: var(--primary);
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 24%, transparent);
+    box-shadow: 0 0 0 0.1875rem color-mix(in oklch, var(--ring) 24%, transparent);
   }
 
   .field-control:disabled {
@@ -175,8 +175,8 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--ring);
+  outline-offset: 0.125rem;
 }
 
 button:disabled {
@@ -189,13 +189,13 @@ button:disabled {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
 ::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
+  border: 0.125rem solid transparent;
+  border-radius: 62.4375rem;
   background: color-mix(in oklch, var(--muted-foreground) 38%, transparent);
   background-clip: padding-box;
 }

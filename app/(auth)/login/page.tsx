@@ -28,11 +28,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1fr_460px]">
+    <main className="grid min-h-screen lg:grid-cols-[1fr_28.75rem]">
       <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#08264a] via-[#013365] to-[#0a4b7f] lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div className="absolute inset-0 opacity-15">
-          <div className="absolute -left-32 top-20 h-96 w-96 rounded-full border-[70px] border-[#d08d3e]" />
-          <div className="absolute bottom-[-160px] right-[-100px] h-[420px] w-[420px] rounded-full border-[80px] border-white" />
+          <div className="absolute -left-32 top-20 h-96 w-96 rounded-full border-[4.375rem] border-[#d08d3e]" />
+          <div className="absolute bottom-[-10rem] right-[-6.25rem] h-[26.25rem] w-[26.25rem] rounded-full border-[5rem] border-white" />
         </div>
         <div className="relative flex items-center gap-3 text-white">
           <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border border-white/30 bg-white shadow-sm">
@@ -53,7 +53,7 @@ export default function LoginPage() {
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-background px-6 py-10">
-        <div className="w-full max-w-[400px] rounded-2xl border bg-card/85 p-6 shadow-xl shadow-primary/5 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div className="w-full max-w-[25rem] rounded-2xl border bg-card/85 p-6 shadow-xl shadow-primary/5 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           <div className="mb-10 flex items-center gap-3 lg:hidden">
             <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border bg-white">
               <Image src="/assets/logo.svg" alt="JMT" width={44} height={44} className="h-11 w-11 object-contain" priority />

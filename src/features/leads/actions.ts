@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, exists, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, exists, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/src/db";
@@ -57,6 +57,67 @@ export type LeadImportPreviewState = {
   autoMapping: LeadImportColumn[];
   totalRows: number;
 };
+
+export async function searchLeadAssigneesAction(input: {
+  query: string;
+  leadId?: string;
+}) {
+  const parsed = z.object({
+    query: z.string().trim().min(2).max(100),
+    leadId: z.uuid().optional(),
+  }).safeParse(input);
+  if (!parsed.success) return [];
+
+  const session = await getSession();
+  if (!session || !can(session.role, "leads.view")) return [];
+  if (parsed.data.leadId && !can(session.role, "leads.assign")) return [];
+
+  let category: (typeof userLeadCategories.category.enumValues)[number] | null = null;
+  if (parsed.data.leadId) {
+    const [lead] = await db
+      .select({ category: leads.category, assignedTo: leads.assignedTo })
+      .from(leads)
+      .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
+      .limit(1);
+    if (!lead) return [];
+    category = lead.category;
+
+    if (session.role === "STAFF" && lead.assignedTo !== session.userId) {
+      const categoryAccess = category
+        ? await db
+            .select({ category: userLeadCategories.category })
+            .from(userLeadCategories)
+            .where(and(
+              eq(userLeadCategories.userId, session.userId),
+              eq(userLeadCategories.category, category),
+            ))
+            .limit(1)
+        : [];
+      if (!categoryAccess.length) return [];
+    }
+  }
+
+  const conditions = [
+    eq(users.active, true),
+    isNull(users.deletedAt),
+    ilike(users.fullName, `%${parsed.data.query}%`),
+  ];
+  if (parsed.data.leadId) {
+    conditions.push(
+      category
+        ? or(ne(users.role, "STAFF"), eq(userLeadCategories.category, category))!
+        : ne(users.role, "STAFF"),
+    );
+  }
+
+  return db
+    .selectDistinct({ id: users.id, fullName: users.fullName })
+    .from(users)
+    .leftJoin(userLeadCategories, eq(userLeadCategories.userId, users.id))
+    .where(and(...conditions))
+    .orderBy(asc(users.fullName), asc(users.id))
+    .limit(20);
+}
 
 export type FollowUpScheduleState = {
   error: string | null;
