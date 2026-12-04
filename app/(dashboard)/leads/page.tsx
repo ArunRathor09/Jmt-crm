@@ -147,18 +147,14 @@ function parsePage(value?: string) {
 function LeadPagination({
   page,
   totalPages,
-  totalRows,
   params,
 }: {
   page: number;
   totalPages: number;
-  totalRows: number;
   params: LeadPageQuery;
 }) {
   if (totalPages <= 1) return null;
 
-  const rowStart = (page - 1) * LEADS_PER_PAGE + 1;
-  const rowEnd = Math.min(page * LEADS_PER_PAGE, totalRows);
   const hrefForPage = (targetPage: number) => {
     const query = new URLSearchParams();
     for (const key of [
@@ -184,11 +180,7 @@ function LeadPagination({
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors hover:bg-accent";
 
   return (
-    <footer className="flex shrink-0 flex-col gap-2 border-t bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-      <p className="text-xs text-muted-foreground">
-        Showing <span className="font-medium text-foreground">{rowStart}–{rowEnd}</span> of{" "}
-        <span className="font-medium text-foreground">{totalRows}</span>
-      </p>
+    <footer className="flex shrink-0 justify-end border-t bg-card px-4 py-3 sm:px-5">
       <nav aria-label={`Lead pagination, page ${page} of ${totalPages}`} className="flex items-center gap-2">
         {page > 1 ? (
           <Link href={hrefForPage(page - 1)} className={buttonClass}>
@@ -765,18 +757,12 @@ async function LeadsContent({
           </details>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-y border-border/70 bg-gradient-to-r from-background via-primary/[0.025] to-background px-4 py-3 sm:px-5">
-          <div className="min-w-0">
+        <div className="shrink-0 border-y border-border/70 bg-gradient-to-r from-background via-primary/[0.025] to-background px-4 py-3 sm:px-5">
+          <div>
             <h2 className="text-sm font-semibold tracking-tight">
               {isExistingView ? "Existing lead records" : "Lead records"}
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Select a lead to view details. Click an owner to assign a team member.
-            </p>
           </div>
-          <span className="inline-flex shrink-0 items-center rounded-full border border-primary/15 bg-primary/[0.06] px-3 py-1.5 text-xs font-medium tabular-nums text-primary">
-            {totalLeads === 0 ? 0 : (page - 1) * LEADS_PER_PAGE + 1}–{Math.min(page * LEADS_PER_PAGE, totalLeads)} of {totalLeads}
-          </span>
         </div>
 
         <div
@@ -998,7 +984,7 @@ async function LeadsContent({
             </tbody>
           </table>
         </div>
-        <LeadPagination page={page} totalPages={totalPages} totalRows={totalLeads} params={params} />
+        <LeadPagination page={page} totalPages={totalPages} params={params} />
         </section>
       </div>
     </LeadBulkSelectionProvider>
