@@ -786,7 +786,7 @@ async function LeadsContent({
           className="isolate min-h-0 flex-1 overflow-auto overscroll-contain scroll-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <table className="w-full min-w-[1500px] border-separate border-spacing-0 text-left text-xs sm:text-sm">
-            <thead className="bg-muted/95 text-[11px] uppercase tracking-wide text-muted-foreground backdrop-blur-sm">
+            <thead className="sticky top-0 z-50 bg-muted/95 text-[11px] uppercase tracking-wide text-muted-foreground shadow-[0_8px_12px_-12px_rgba(15,23,42,0.65)] backdrop-blur-sm">
               <tr>
                 {canSelectLeads && (
                   <th className="sticky left-0 top-0 z-40 w-11 min-w-11 border-r bg-muted/95 px-3 py-3 text-center font-semibold backdrop-blur-sm">

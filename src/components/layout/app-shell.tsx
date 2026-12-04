@@ -254,7 +254,11 @@ export function AppShell({
       </aside>
 
       <div className={`transition-[padding] duration-300 ease-in-out ${collapsed ? "lg:pl-[72px]" : "lg:pl-[260px]"}`}>
-        <main className="min-h-screen p-[clamp(1rem,2vw,2rem)] pt-14 lg:pt-[clamp(1rem,2vw,2rem)]">{children}</main>
+        <main
+          className={`${pathname === "/leads" ? "h-dvh overflow-hidden" : "min-h-screen"} p-[clamp(1rem,2vw,2rem)] pt-14 lg:pt-[clamp(1rem,2vw,2rem)]`}
+        >
+          {children}
+        </main>
       </div>
 
       {paletteOpen && (
