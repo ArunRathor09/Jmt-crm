@@ -47,9 +47,10 @@ import {
 } from "@/src/features/leads/lead-bulk-selection";
 import { LeadDateFilter, type LeadDateRange } from "@/src/features/leads/lead-date-filter";
 import { LeadEditDialog } from "@/src/features/leads/lead-edit-dialog";
+import { LeadAssigneePicker } from "@/src/features/leads/lead-assignee-picker";
 import { LeadsFilterForm } from "@/src/features/leads/leads-filter-form";
 import { formatDate } from "@/src/features/leads/format";
-import { LeadAssigneePicker } from "@/src/features/leads/lead-assignee-picker";
+import { LeadTableAssignee } from "@/src/features/leads/lead-table-assignee";
 import { can } from "@/src/lib/auth/rbac";
 import { getSession } from "@/src/lib/auth/session";
 import { z } from "zod";
@@ -337,7 +338,6 @@ async function LeadsContent({
         ilike(leads.name, `%${search}%`),
         ilike(leads.phone, `%${search}%`),
         ilike(leads.email, `%${search}%`),
-        ilike(leads.company, `%${search}%`),
         ilike(leads.city, `%${search}%`),
       )!,
     );
@@ -417,7 +417,6 @@ async function LeadsContent({
       name: leads.name,
       phone: leads.phone,
       email: leads.email,
-      company: leads.company,
       city: leads.city,
       status: leads.status,
       priority: leads.priority,
@@ -783,7 +782,6 @@ async function LeadsContent({
                 <th className={`sticky top-0 z-40 w-14 min-w-14 border-r bg-muted/95 px-2 py-3 font-semibold backdrop-blur-sm sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
                 <th className="sticky top-0 z-30 min-w-[7.8125rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Lead ID</th>
                 <th className={`sticky top-0 z-40 w-[6.5rem] min-w-[6.5rem] border-r bg-muted/95 px-2 py-3 font-semibold backdrop-blur-sm sm:w-[9.6875rem] sm:min-w-[9.6875rem] sm:px-3 ${canSelectLeads ? "left-[6.25rem] sm:left-[6.75rem]" : "left-14 sm:left-16"}`}>Lead name</th>
-                <th className="sticky top-0 z-30 min-w-[8.75rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Company</th>
                 <th className="sticky top-0 z-30 min-w-[8.75rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Phone</th>
                 <th className="sticky top-0 z-30 min-w-[11.875rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Email</th>
                 <th className="sticky top-0 z-30 min-w-[8.125rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">City</th>
@@ -834,9 +832,6 @@ async function LeadsContent({
                         {formatDate(hasBeenUpdated ? lead.updatedAt : lead.createdAt)}
                       </p>
                     </td>
-                    <td className="max-w-[10.625rem] truncate px-3 py-3">
-                      {lead.company || <span className="text-muted-foreground">—</span>}
-                    </td>
                     <td className="px-3 py-3">
                       {lead.phone ? (
                         <a href={`tel:${lead.phone}`} className="text-primary hover:underline">
@@ -886,11 +881,18 @@ async function LeadsContent({
                       )}
                     </td>
                     <td className="px-3 py-3 text-sm">
-                      <span className={lead.assignedToName ? "font-medium" : "text-muted-foreground"}>
-                        {lead.assignedToName ?? "Unassigned"}
-                      </span>
                       {canAssignLeads && (
-                        <p className="mt-1 text-[0.6875rem] text-muted-foreground">Use Edit to change owner</p>
+                        <LeadTableAssignee
+                          leadId={lead.id}
+                          leadName={lead.name}
+                          assignedTo={lead.assignedTo}
+                          assignedToName={lead.assignedToName}
+                        />
+                      )}
+                      {!canAssignLeads && (
+                        <span className={lead.assignedToName ? "font-medium" : "text-muted-foreground"}>
+                          {lead.assignedToName ?? "Unassigned"}
+                        </span>
                       )}
                     </td>
                     <td className="px-3 py-3">
@@ -968,7 +970,7 @@ async function LeadsContent({
               })}
               {leadRows.length === 0 && (
                 <tr>
-                  <td colSpan={14 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
+                  <td colSpan={13 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
                     <p className="font-medium">No leads found</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {isExistingView

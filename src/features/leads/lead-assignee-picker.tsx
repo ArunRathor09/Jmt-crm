@@ -13,6 +13,7 @@ export function LeadAssigneePicker({
   initialName = "",
   leadId,
   filter = false,
+  submitOnSelect = false,
   label,
   className = "",
 }: {
@@ -22,10 +23,12 @@ export function LeadAssigneePicker({
   initialName?: string;
   leadId?: string;
   filter?: boolean;
+  submitOnSelect?: boolean;
   label: string;
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const hiddenInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [selectedId, setSelectedId] = useState(initialId);
   const [selectedName, setSelectedName] = useState(initialName);
@@ -103,11 +106,15 @@ export function LeadAssigneePicker({
     setQuery("");
     setOptions([]);
     setOpen(false);
+    if (submitOnSelect) {
+      if (hiddenInputRef.current) hiddenInputRef.current.value = value;
+      hiddenInputRef.current?.form?.requestSubmit();
+    }
   };
 
   return (
     <>
-      <input type="hidden" name={name} value={selectedId} />
+      <input ref={hiddenInputRef} type="hidden" name={name} value={selectedId} />
       <input
         ref={inputRef}
         id={id}

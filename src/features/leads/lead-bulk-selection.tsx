@@ -18,7 +18,6 @@ export type LeadExportRow = {
   name: string;
   phone: string | null;
   email: string | null;
-  company: string | null;
   city: string | null;
   category: string | null;
   status: string;
@@ -136,7 +135,6 @@ export function LeadBulkActions() {
       { label: "Lead name", key: "name" },
       { label: "Phone", key: "phone" },
       { label: "Email", key: "email" },
-      { label: "Company", key: "company" },
       { label: "City", key: "city" },
       { label: "Category", key: "category" },
       { label: "Status", key: "status" },

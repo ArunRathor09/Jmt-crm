@@ -1,7 +1,6 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   ArrowLeft,
-  Building2,
   CalendarClock,
   Clock3,
   Mail,
@@ -78,7 +77,6 @@ export default async function LeadDetailsPage({
       phone: leads.phone,
       alternatePhone: leads.alternatePhone,
       email: leads.email,
-      company: leads.company,
       description: leads.description,
       sourceData: leads.sourceData,
       category: leads.category,
@@ -223,12 +221,6 @@ export default async function LeadDetailsPage({
                 <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
                   {lead.name}
                 </h1>
-                {lead.company && (
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Building2 className="h-4 w-4" />
-                    {lead.company}
-                  </p>
-                )}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-background px-2.5 py-1 text-xs font-medium">
                     {lead.status.replaceAll("_", " ")}
