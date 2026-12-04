@@ -885,7 +885,7 @@ export async function importLeadsAction(
   ];
   const existingPhoneRows = sheetPhones.length
     ? await db
-        .select({ id: leads.id, phone: leads.phone })
+        .select({ phone: leads.phone })
         .from(leads)
         .where(
           and(
@@ -900,18 +900,6 @@ export async function importLeadsAction(
   const existingPhones = new Set(
     existingPhoneRows.map(({ phone }) => normalizePhoneForDedupe(phone ?? "")),
   );
-  if (existingPhoneRows.length > 0) {
-    await db
-      .update(leads)
-      .set({ isExisting: true })
-      .where(
-        and(
-          inArray(leads.id, existingPhoneRows.map(({ id }) => id)),
-          eq(leads.isExisting, false),
-        ),
-      );
-    revalidatePath("/leads");
-  }
 
   const validRows: { rowNumber: number; draft: LeadDraft }[] = [];
   const seenPhones = new Set<string>();
@@ -1048,7 +1036,7 @@ export async function importLeadsAction(
         budget: draft.budget ?? packagePriceById.get(draft.packageId ?? "") ?? null,
         status: draft.status,
         priority: draft.priority,
-        isExisting: draft.category !== null,
+        isExisting: false,
         createdBy: session.userId,
         createdAt: new Date(Date.now() + index),
       })),
@@ -1059,21 +1047,6 @@ export async function importLeadsAction(
   const validByPhone = new Map(newRows.map((entry) => [entry.draft.phone, entry]));
   const createdPhones = new Set(createdRows.map((created) => created.phone));
   const conflictRows = newRows.filter(({ draft }) => !createdPhones.has(draft.phone));
-  if (conflictRows.length > 0) {
-    await db
-      .update(leads)
-      .set({ isExisting: true })
-      .where(
-        and(
-          isNull(leads.deletedAt),
-          inArray(
-            sql<string>`regexp_replace(coalesce(${leads.phone}, ''), '[^0-9]', '', 'g')`,
-            [...new Set(conflictRows.map(({ draft }) => normalizePhoneForDedupe(draft.phone)))],
-          ),
-          eq(leads.isExisting, false),
-        ),
-      );
-  }
   for (const entry of conflictRows) {
     addError(`Row ${entry.rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
   }
@@ -1096,10 +1069,6 @@ export async function importLeadsAction(
   });
   if (followUpValues.length > 0) {
     await db.insert(followups).values(followUpValues);
-    await db
-      .update(leads)
-      .set({ isExisting: true, updatedAt: new Date(), version: sql`${leads.version} + 1` })
-      .where(inArray(leads.id, followUpValues.map(({ leadId }) => leadId)));
   }
 
   revalidatePath("/leads");
