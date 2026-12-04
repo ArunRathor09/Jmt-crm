@@ -20,7 +20,7 @@ export async function loginAction(
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Invalid credentials" };
-  }
+  }         
 
   const identifier = parsed.data.identifier.toLowerCase();
   const [user] = await db
@@ -37,7 +37,7 @@ export async function loginAction(
   if (!user || !user.active || user.deletedAt) {
     return { ok: false, error: "Invalid credentials" };
   }
-
+   
   const [security] = await db
     .select()
     .from(accountsSecurity)
@@ -47,7 +47,7 @@ export async function loginAction(
   if (security?.lockedUntil && security.lockedUntil > new Date()) {
     return { ok: false, error: "Invalid credentials" };
   }
-  
+
   const recordFailedAttempt = async () => {
     if (!security) return;
     const failedAttempts = (security.failedAttempts ?? 0) + 1;
@@ -67,7 +67,7 @@ export async function loginAction(
   } catch {
     valid = false;
   }
-
+   
   if (!valid) {
     await recordFailedAttempt();
     return { ok: false, error: "Invalid credentials" };
