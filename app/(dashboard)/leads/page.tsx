@@ -779,29 +779,29 @@ async function LeadsContent({
           </details>
         </div>
 
-        <div className="isolate min-h-0 flex-1 overflow-auto overscroll-contain">
-          <table className="w-full min-w-[1500px] border-separate border-spacing-0 text-left text-xs sm:text-sm">
+        <div className="scrollbar-hidden isolate min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+          <table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs sm:text-sm">
             <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 {canSelectLeads && (
-                  <th className="sticky left-0 top-0 z-40 w-11 min-w-11 border-r bg-muted px-3 py-3 text-center font-semibold">
+                  <th className="sticky left-0 top-0 z-40 w-8 min-w-8 border-r bg-muted px-1 py-3 text-center font-semibold sm:w-11 sm:min-w-11 sm:px-3">
                     <LeadSelectAllCheckbox />
                   </th>
                 )}
-                <th className={`sticky top-0 z-40 w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
-                <th className="sticky top-0 z-30 min-w-[125px] bg-muted px-3 py-2.5 font-semibold">Lead ID</th>
-                <th className={`sticky top-0 z-40 w-[104px] min-w-[104px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>Lead name</th>
-                <th className="sticky top-0 z-30 min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Company</th>
-                <th className="sticky top-0 z-30 min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Phone</th>
-                <th className="sticky top-0 z-30 min-w-[190px] bg-muted px-3 py-2.5 font-semibold">Email</th>
-                <th className="sticky top-0 z-30 min-w-[130px] bg-muted px-3 py-2.5 font-semibold">City</th>
-                <th className="sticky top-0 z-30 min-w-[145px] bg-muted px-3 py-2.5 font-semibold">Stage</th>
-                <th className="sticky top-0 z-30 min-w-[100px] bg-muted px-3 py-2.5 font-semibold">Priority</th>
-                <th className="sticky top-0 z-30 min-w-[110px] bg-muted px-3 py-2.5 font-semibold">Category</th>
-                <th className="sticky top-0 z-30 min-w-[180px] bg-muted px-3 py-2.5 font-semibold">User Assigned</th>
-                <th className="sticky top-0 z-30 min-w-[170px] bg-muted px-3 py-2.5 font-semibold">Query</th>
-                <th className="sticky top-0 z-30 min-w-[170px] bg-muted px-3 py-2.5 font-semibold">Next follow-up</th>
-                <th className="sticky right-0 top-0 z-40 w-[5.5rem] min-w-[5.5rem] border-l bg-muted px-1 py-2.5 text-right font-semibold sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
+                <th className={`sticky top-0 z-40 hidden w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold xl:table-cell ${canSelectLeads ? "left-11 xl:left-[100px]" : "left-0 xl:left-14"}`}>S.No</th>
+                <th className="sticky top-0 z-30 w-[56px] bg-muted px-1 py-2.5 font-semibold sm:w-[96px] sm:px-2">Lead ID</th>
+                <th className={`sticky top-0 z-40 w-[82px] min-w-[82px] border-r bg-muted px-1 py-2.5 font-semibold sm:w-[104px] sm:min-w-[104px] sm:px-2 xl:w-[155px] xl:min-w-[155px] xl:px-3 ${canSelectLeads ? "left-8 sm:left-11 xl:left-[100px]" : "left-0 xl:left-14"}`}>Lead name</th>
+                <th className="sticky top-0 z-30 hidden bg-muted px-2 py-2.5 font-semibold xl:table-cell">Company</th>
+                <th className="sticky top-0 z-30 hidden w-[100px] bg-muted px-2 py-2.5 font-semibold sm:table-cell">Phone</th>
+                <th className="sticky top-0 z-30 hidden bg-muted px-2 py-2.5 font-semibold lg:table-cell">Email</th>
+                <th className="sticky top-0 z-30 hidden bg-muted px-2 py-2.5 font-semibold xl:table-cell">City</th>
+                <th className="sticky top-0 z-30 w-[60px] bg-muted px-1 py-2.5 font-semibold sm:w-[80px] sm:px-2 xl:w-[94px]">Stage</th>
+                <th className="sticky top-0 z-30 hidden w-[76px] bg-muted px-2 py-2.5 font-semibold md:table-cell">Priority</th>
+                <th className="sticky top-0 z-30 hidden w-[82px] bg-muted px-2 py-2.5 font-semibold lg:table-cell">Category</th>
+                <th className="sticky top-0 z-30 hidden w-[112px] bg-muted px-2 py-2.5 font-semibold xl:table-cell">User Assigned</th>
+                <th className="sticky top-0 z-30 hidden bg-muted px-2 py-2.5 font-semibold xl:table-cell">Query</th>
+                <th className="sticky top-0 z-30 hidden bg-muted px-2 py-2.5 font-semibold lg:table-cell">Next follow-up</th>
+                <th className="sticky right-0 top-0 z-40 w-[42px] min-w-[42px] border-l bg-muted px-0.5 py-2.5 text-right font-semibold sm:w-[5.5rem] sm:min-w-[5.5rem] sm:px-2 xl:w-32 xl:min-w-32 xl:px-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -826,15 +826,15 @@ async function LeadsContent({
                 return (
                   <tr key={lead.id} className="group transition-colors duration-150 hover:bg-accent/40">
                     {canSelectLeads && (
-                      <td className="sticky left-0 z-20 w-11 min-w-11 border-r bg-card px-3 py-2 text-center group-hover:bg-muted">
+                      <td className="sticky left-0 z-20 w-8 min-w-8 border-r bg-card px-1 py-2 text-center group-hover:bg-muted sm:w-11 sm:min-w-11 sm:px-3">
                         <LeadRowCheckbox leadId={lead.id} leadName={lead.name} />
                       </td>
                     )}
-                    <td className={`sticky z-20 w-14 min-w-14 border-r bg-card px-2 py-2 text-xs font-medium tabular-nums text-muted-foreground group-hover:bg-muted sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>
+                    <td className={`sticky z-20 hidden w-14 min-w-14 border-r bg-card px-2 py-2 text-xs font-medium tabular-nums text-muted-foreground group-hover:bg-muted xl:table-cell ${canSelectLeads ? "left-11 xl:left-[100px]" : "left-0 xl:left-14"}`}>
                       {(page - 1) * LEADS_PER_PAGE + index + 1}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs font-medium text-muted-foreground">{lead.leadNumber}</td>
-                    <td className={`sticky z-20 w-[104px] min-w-[104px] border-r bg-card px-2 py-2 group-hover:bg-muted sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>
+                    <td className="truncate whitespace-nowrap px-1 py-2 font-mono text-[8px] font-medium text-muted-foreground sm:px-2 sm:text-xs">{lead.leadNumber}</td>
+                    <td className={`sticky z-20 w-[82px] min-w-[82px] border-r bg-card px-1 py-2 group-hover:bg-muted sm:w-[104px] sm:min-w-[104px] sm:px-2 xl:w-[155px] xl:min-w-[155px] xl:px-3 ${canSelectLeads ? "left-8 sm:left-11 xl:left-[100px]" : "left-0 xl:left-14"}`}>
                       <Link
                         href={`/leads/${lead.id}`}
                         className="block truncate font-semibold text-foreground hover:text-primary"
@@ -845,11 +845,12 @@ async function LeadsContent({
                         {hasBeenUpdated ? "Updated" : "Added"}{" "}
                         {formatDate(hasBeenUpdated ? lead.updatedAt : lead.createdAt)}
                       </p>
+                      <p className="mt-1 truncate text-[10px] text-muted-foreground sm:hidden">{lead.phone || "No phone"}</p>
                     </td>
-                    <td className="max-w-[170px] truncate px-3 py-2">
+                    <td className="hidden truncate px-2 py-2 xl:table-cell">
                       {lead.company || <span className="text-muted-foreground">—</span>}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden truncate px-2 py-2 sm:table-cell">
                       {lead.phone ? (
                         <a href={`tel:${lead.phone}`} className="text-primary hover:underline">
                           {lead.phone}
@@ -858,7 +859,7 @@ async function LeadsContent({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="max-w-[240px] truncate px-3 py-2">
+                    <td className="hidden truncate px-2 py-2 lg:table-cell">
                       {lead.email ? (
                         <a href={`mailto:${lead.email}`} className="text-muted-foreground hover:text-primary">
                           {lead.email}
@@ -867,15 +868,15 @@ async function LeadsContent({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden truncate px-2 py-2 xl:table-cell">
                       {lead.city || <span className="text-muted-foreground">—</span>}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden px-2 py-2 md:table-cell">
                       <span className="inline-flex rounded-full border border-primary/15 bg-primary/5 px-2.5 py-1 text-[11px] font-medium text-primary">
                         {lead.status.replaceAll("_", " ")}
                       </span>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-2 py-2">
                       <span
                         className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${
                           lead.priority === "HIGH" || lead.priority === "HOT"
@@ -888,7 +889,7 @@ async function LeadsContent({
                         {lead.priority}
                       </span>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden px-2 py-2 lg:table-cell">
                       {lead.category ? (
                         <span className="inline-flex rounded-full border bg-primary/5 px-2.5 py-1 text-xs font-medium">
                           {lead.category === "TICKET" ? "Ticket" : lead.category === "VISA" ? "Visa" : "Holiday"}
@@ -897,9 +898,9 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">Not set</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-sm">
+                    <td className="hidden px-2 py-2 text-sm xl:table-cell">
                       {canAssignLeads ? (
-                        <form action={assignLeadAction} className="flex min-w-[190px] items-center gap-2">
+                        <form action={assignLeadAction} className="flex min-w-0 items-center gap-1">
                           <input type="hidden" name="leadId" value={lead.id} />
                           <label className="sr-only" htmlFor={`lead-assignee-${lead.id}`}>
                             Assign {lead.name} to a team member
@@ -908,7 +909,7 @@ async function LeadsContent({
                             id={`lead-assignee-${lead.id}`}
                             name="assignedTo"
                             defaultValue={lead.assignedTo ?? ""}
-                            className="field-control h-9 min-w-0 flex-1 px-2 text-xs outline-none"
+                            className="field-control h-9 min-w-0 flex-1 truncate px-1.5 text-[10px] outline-none sm:px-2 sm:text-xs"
                           >
                             <option value="">Unassigned</option>
                             {lead.assignedTo && !currentOwnerIsEligible && (
@@ -934,7 +935,7 @@ async function LeadsContent({
                         lead.assignedToName ?? <span className="text-muted-foreground">Unassigned</span>
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden px-2 py-2 xl:table-cell">
                       {assignmentQuery ? (
                         <>
                           <span
@@ -955,7 +956,7 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">No query generated</span>
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden px-2 py-2 lg:table-cell">
                       {nextFollowUp ? (
                         <div className="space-y-1">
                           <span className="block font-medium">{formatDate(nextFollowUp.dueAt)}</span>
@@ -969,12 +970,12 @@ async function LeadsContent({
                         <span className="text-xs text-muted-foreground">Not scheduled</span>
                       )}
                     </td>
-                    <td className="sticky right-0 z-20 w-[5.5rem] min-w-[5.5rem] border-l bg-card px-1 py-2 group-hover:bg-muted sm:w-32 sm:min-w-32 sm:px-2">
+                    <td className="sticky right-0 z-20 w-[42px] min-w-[42px] border-l bg-card px-0.5 py-2 group-hover:bg-muted sm:w-[5.5rem] sm:min-w-[5.5rem] sm:px-2 xl:w-32 xl:min-w-32">
                       <div className="flex items-center justify-end gap-1 sm:gap-2">
                         <Link
                           href={`/leads/${lead.id}`}
                           aria-label={`View ${lead.name}`}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border bg-background px-0 text-xs font-medium transition-colors hover:bg-accent sm:w-auto sm:px-2.5"
+                          className="hidden h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border bg-background px-0 text-xs font-medium transition-colors hover:bg-accent sm:inline-flex sm:w-auto sm:px-2.5"
                         >
                           <Eye aria-hidden="true" className="h-3.5 w-3.5" />
                           <span className="hidden sm:inline">View</span>
