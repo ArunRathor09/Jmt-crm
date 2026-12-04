@@ -954,29 +954,30 @@ async function LeadsContent({
                           <Eye aria-hidden="true" className="h-3.5 w-3.5" />
                           <span className="hidden sm:inline">View</span>
                         </Link>
-                        <LeadEditDialog
-                          leadId={lead.id}
-                          leadName={lead.name}
-                          status={lead.status}
-                          priority={lead.priority}
-                          category={lead.category}
-                          assignedTo={lead.assignedTo}
-                          assignmentQuery={
-                            assignmentQuery
-                              ? {
-                                  id: assignmentQuery.id,
-                                  status: assignmentQuery.status,
-                                  assignedAt: assignmentQuery.assignedAt.toISOString(),
-                                  closedAt: assignmentQuery.closedAt?.toISOString() ?? null,
-                                  daysOpen: queryAgeDays ?? 0,
-                                }
-                              : null
-                          }
-                          assignedToName={lead.assignedToName}
-                          canEdit={canEditLeads}
-                          canAssign={canAssignLeads}
-                          canScheduleFollowUp={canScheduleFollowUp}
-                        />
+                        {(canEditLeads || canScheduleFollowUp) && (
+                          <LeadEditDialog
+                            leadId={lead.id}
+                            leadName={lead.name}
+                            status={lead.status}
+                            priority={lead.priority}
+                            category={lead.category}
+                            assignedTo={lead.assignedTo}
+                            assignmentQuery={
+                              assignmentQuery
+                                ? {
+                                    id: assignmentQuery.id,
+                                    status: assignmentQuery.status,
+                                    assignedAt: assignmentQuery.assignedAt.toISOString(),
+                                    closedAt: assignmentQuery.closedAt?.toISOString() ?? null,
+                                    daysOpen: queryAgeDays ?? 0,
+                                  }
+                                : null
+                            }
+                            assignedToName={lead.assignedToName}
+                            canEdit={canEditLeads}
+                            canScheduleFollowUp={canScheduleFollowUp}
+                          />
+                        )}
                       </div>
                     </td>
                   </tr>

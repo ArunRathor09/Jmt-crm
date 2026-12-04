@@ -8,12 +8,10 @@ import {
   ClipboardList,
   Pencil,
   Tag,
-  UserRound,
   Workflow,
   X,
 } from "lucide-react";
 import {
-  assignLeadAction,
   closeLeadQueryAction,
   createLeadQueryAction,
   updateLeadCategoryAction,
@@ -21,7 +19,6 @@ import {
 } from "./actions";
 import { formatDate } from "./format";
 import { LeadFollowUpForm } from "./lead-follow-up-form";
-import { LeadAssigneePicker } from "./lead-assignee-picker";
 import { leadCategories } from "./schemas";
 
 type LeadCategory = (typeof leadCategories)[number];
@@ -54,7 +51,6 @@ export function LeadEditDialog({
   assignedToName,
   assignmentQuery,
   canEdit,
-  canAssign,
   canScheduleFollowUp,
 }: {
   leadId: string;
@@ -66,7 +62,6 @@ export function LeadEditDialog({
   assignedToName: string | null;
   assignmentQuery: AssignmentQuery | null;
   canEdit: boolean;
-  canAssign: boolean;
   canScheduleFollowUp: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -116,16 +111,16 @@ export function LeadEditDialog({
             role="dialog"
             aria-modal="true"
             aria-labelledby={`edit-lead-title-${leadId}`}
-            className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl sm:rounded-2xl"
+            className="relative z-10 flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl sm:rounded-2xl"
           >
             <header className="flex shrink-0 items-start justify-between gap-4 border-b bg-gradient-to-r from-primary/5 via-card to-card px-5 py-4 sm:px-6">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">Lead workspace</p>
                 <h2 id={`edit-lead-title-${leadId}`} className="mt-1 break-words text-lg font-semibold">
-                  Manage {leadName}
+                  Edit {leadName}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Update the pipeline, owner, or next follow-up.
+                  Update the lead category, sales stage, and follow-up plan.
                 </p>
               </div>
               <button
@@ -139,7 +134,15 @@ export function LeadEditDialog({
               </button>
             </header>
 
-            <div className="grid min-h-0 gap-4 overflow-y-auto p-4 sm:grid-cols-2 sm:p-6">
+            <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6">
+              {canEdit && (
+                <div className="px-1">
+                  <h3 className="text-sm font-semibold">Lead workflow</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Keep the service category and current sales stage up to date.
+                  </p>
+                </div>
+              )}
               {canEdit && (
                 <>
                   <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25">
@@ -219,51 +222,15 @@ export function LeadEditDialog({
                 </>
               )}
 
-              {canAssign && (
+              {canEdit && (
                 <>
                   <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25">
                     <div className="mb-3 flex items-center gap-2">
-                      <UserRound className="h-4 w-4 text-primary" />
-                      <div>
-                        <h3 className="text-sm font-semibold">User Assigned</h3>
-                        <p className="text-xs text-muted-foreground">Assign this lead to an active team member.</p>
-                      </div>
-                    </div>
-                    <form action={assignLeadAction} className="flex flex-col gap-2 sm:flex-row">
-                      <input type="hidden" name="leadId" value={leadId} />
-                      <LeadAssigneePicker
-                        id={`edit-assignee-${leadId}`}
-                        name="assignedTo"
-                        initialId={assignedTo ?? ""}
-                        initialName={assignedToName ?? "Unassigned"}
-                        leadId={leadId}
-                        label="Search and select an active team member"
-                        className="field-control h-10 min-w-0 flex-1 px-3 text-sm outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="h-10 rounded-lg border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
-                      >
-                        Save owner
-                      </button>
-                    </form>
-                    {!category && (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Set this lead’s category first to assign it to a staff member.
-                      </p>
-                    )}
-                  </section>
-                </>
-              )}
-              {canEdit && (
-                <>
-                  <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25 sm:col-span-2">
-                    <div className="mb-3 flex items-center gap-2">
                       <ClipboardList className="h-4 w-4 text-primary" />
                       <div>
-                        <h3 className="text-sm font-semibold">Assignment query</h3>
+                        <h3 className="text-sm font-semibold">Assignment tracking</h3>
                         <p className="text-xs text-muted-foreground">
-                          Track how long this assignment stays open.
+                          Review the current query or close it when the assignment is resolved.
                         </p>
                       </div>
                     </div>
@@ -331,21 +298,18 @@ export function LeadEditDialog({
               )}
 
               {canScheduleFollowUp && (
-                <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25 sm:col-span-2">
+                <section className="rounded-xl border bg-background/70 p-4 shadow-sm transition-colors hover:border-primary/25">
                   <div className="mb-3 flex items-center gap-2">
                     <CalendarClock className="h-4 w-4 text-primary" />
                     <div>
-                      <h3 className="text-sm font-semibold">Next follow-up</h3>
-                      <p className="text-xs text-muted-foreground">Set a date, time, and contact method.</p>
+                      <h3 className="text-sm font-semibold">Follow-up planning</h3>
+                      <p className="text-xs text-muted-foreground">
+                        Schedule when and how the team should contact this lead.
+                      </p>
                     </div>
                   </div>
                   <LeadFollowUpForm leadId={leadId} priority={priority} />
                 </section>
-              )}
-              {!canEdit && !canAssign && !canScheduleFollowUp && (
-                <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-                  You can view this lead, but your role cannot edit its workflow.
-                </p>
               )}
             </div>
           </section>
