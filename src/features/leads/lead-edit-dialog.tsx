@@ -59,7 +59,7 @@ export function LeadEditDialog({
   leadId: string;
   leadName: string;
   status: (typeof leadStages)[number];
-  priority: "LOW" | "MEDIUM" | "HIGH" | "HOT";
+  priority: "LOW" | "MEDIUM" | "HIGH" | "HOT" | "COLD";
   category: LeadCategory | null;
   assignedTo: string | null;
   assignedToName: string | null;

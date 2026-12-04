@@ -60,19 +60,19 @@ export function readManualSourceData(formData: FormData) {
   return sourceData;
 }
 
-export function readCsvSourceData(headers: string[], row: string[]) {
-  const sourceData: Record<string, string> = {};
+export function readImportSourceData(headers: string[], row: string[]) {
+  const sourceData = Object.create(null) as Record<string, string>;
   headers.forEach((header, index) => {
-    const label = header.trim().slice(0, 100);
+    const baseLabel = header.trim() || `Column ${index + 1}`;
     const value = row[index]?.trim();
-    if (
-      label &&
-      value &&
-      !["category", "leadcategory"].includes(
-        label.toLowerCase().replace(/[\s_-]+/g, ""),
-      )
-    ) {
-      sourceData[label] = value.slice(0, 2000);
+    if (value) {
+      let label = baseLabel;
+      let duplicate = 2;
+      while (Object.hasOwn(sourceData, label)) {
+        label = `${baseLabel} (${duplicate})`;
+        duplicate += 1;
+      }
+      sourceData[label] = value;
     }
   });
   return sourceData;

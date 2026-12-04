@@ -26,6 +26,7 @@ const priorities = [
   { value: "MEDIUM", label: "Medium" },
   { value: "HIGH", label: "High" },
   { value: "HOT", label: "Hot" },
+  { value: "COLD", label: "Cold" },
 ];
 
 export function LeadFollowUpForm({

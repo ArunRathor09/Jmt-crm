@@ -31,7 +31,7 @@ export const leadStatusEnum = pgEnum("lead_status", [
 ]);
 export const leadCategoryEnum = pgEnum("lead_category", ["TICKET", "VISA", "HOLIDAY"]);
 export const leadQueryStatusEnum = pgEnum("lead_query_status", ["OPEN", "CLOSED"]);
-export const priorityEnum = pgEnum("priority", ["LOW", "MEDIUM", "HIGH", "HOT"]);
+export const priorityEnum = pgEnum("priority", ["LOW", "MEDIUM", "HIGH", "HOT", "COLD"]);
 export const followupStatusEnum = pgEnum("followup_status", [
   "PENDING",
   "COMPLETED",

@@ -35,6 +35,7 @@ const priorityClasses = {
   MEDIUM: "bg-primary/10 text-primary",
   HIGH: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
   HOT: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+  COLD: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
 };
 
 export const instant = false;
@@ -484,14 +485,14 @@ export default async function LeadDetailsPage({
 
           <section className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-5">
-              <h2 className="font-semibold tracking-tight">Travel questionnaire</h2>
+              <h2 className="font-semibold tracking-tight">Additional sheet details</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Answers and campaign fields captured when the lead was added or imported.
+                Filled spreadsheet columns and other custom information imported with this lead.
               </p>
             </div>
             {sourceEntries.length === 0 ? (
               <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-                No questionnaire or campaign details are available for this lead.
+                No additional sheet details are available for this lead.
               </p>
             ) : (
               <dl className="grid gap-3 sm:grid-cols-2">

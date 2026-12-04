@@ -877,7 +877,9 @@ async function LeadsContent({
                         className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${
                           lead.priority === "HIGH" || lead.priority === "HOT"
                             ? "border-orange-500/20 bg-orange-500/10 text-orange-700 dark:text-orange-300"
-                            : "border-border bg-muted text-muted-foreground"
+                            : lead.priority === "COLD"
+                              ? "border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                              : "border-border bg-muted text-muted-foreground"
                         }`}
                       >
                         {lead.priority}

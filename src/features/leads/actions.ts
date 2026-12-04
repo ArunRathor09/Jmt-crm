@@ -20,7 +20,6 @@ import {
 import { can } from "@/src/lib/auth/rbac";
 import { getSession } from "@/src/lib/auth/session";
 import { z } from "zod";
-import { normalizeCsvHeader, parseCsv } from "./csv";
 import {
   createLeadSchema,
   leadCategorySchema,
@@ -28,7 +27,14 @@ import {
   leadStatusSchema,
 } from "./schemas";
 import { staffLeadAccessCondition, staffFollowUpAccessCondition } from "./access";
-import { readCsvSourceData, readManualSourceData } from "./source-fields";
+import { readImportSourceData, readManualSourceData } from "./source-fields";
+import {
+  autoMapLeadImportColumns,
+  leadImportColumnValues,
+  type LeadImportColumn,
+  type LeadImportTarget,
+} from "./import-mapping";
+import { normalizeImportPriority, parseLeadImportFile } from "./import-parser";
 
 export type LeadActionState = {
   error: string | null;
@@ -40,6 +46,16 @@ export type LeadImportState = {
   imported: number;
   skipped: number;
   errors: string[];
+};
+
+export type LeadImportPreviewState = {
+  error: string | null;
+  fileName: string | null;
+  sheetName: string | null;
+  headers: string[];
+  sampleRows: string[][];
+  autoMapping: LeadImportColumn[];
+  totalRows: number;
 };
 
 export type FollowUpScheduleState = {
@@ -55,6 +71,9 @@ const initialImportState: LeadImportState = {
   skipped: 0,
   errors: [],
 };
+
+const importFileLimit = 512 * 1024;
+const leadImportMappingSchema = z.array(z.enum(leadImportColumnValues)).max(200);
 
 const followUpTypes = ["CALL", "WHATSAPP", "EMAIL", "MEETING", "TASK"] as const;
 
@@ -79,14 +98,6 @@ function parseFollowUpDate(value?: string) {
     : `${value}${value.length === 16 ? ":00" : ""}+05:30`;
   const parsed = new Date(dateValue);
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-}
-
-function cellAtAny(row: string[], headerIndexes: Map<string, number>, names: string[]) {
-  for (const name of names) {
-    const value = cellAt(row, headerIndexes, name);
-    if (value) return value;
-  }
-  return "";
 }
 
 function parseLeadStatus(value: string) {
@@ -174,6 +185,8 @@ async function insertLead(draft: LeadDraft, userId: string) {
       email: draft.email,
       company: draft.company,
       city: draft.city,
+      state: draft.state,
+      country: draft.country,
       description: draft.description,
       sourceData: Object.keys(draft.sourceData).length ? draft.sourceData : null,
       sourceId: references.sourceId,
@@ -770,72 +783,149 @@ export async function createLeadQueryAction(formData: FormData) {
   revalidatePath(`/leads/${lead.id}`);
 }
 
-function cellAt(row: string[], headerIndexes: Map<string, number>, name: string) {
-  const index = headerIndexes.get(name);
-  return index === undefined ? "" : (row[index] ?? "").trim();
+function getLeadImportFile(formData: FormData) {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { file: null, error: "Choose a CSV, TSV, or Excel .xlsx file." };
+  }
+  if (file.size > importFileLimit) {
+    return { file: null, error: "Import files must be 512 KB or smaller." };
+  }
+  return { file, error: null };
 }
 
-function previewCell(row: string[], headerIndexes: Map<string, number>, name: string) {
-  const value = cellAt(row, headerIndexes, name);
-  return value.length > 80 ? `${value.slice(0, 77)}...` : value;
+function mappedCell(
+  row: string[],
+  mapping: LeadImportColumn[],
+  target: LeadImportTarget,
+) {
+  for (let index = 0; index < mapping.length; index += 1) {
+    if (mapping[index] !== target) continue;
+    const value = row[index]?.trim() ?? "";
+    if (value) return value;
+  }
+  return "";
 }
 
-export async function importLeadsAction(
-  _previousState: LeadImportState,
+export async function previewLeadImportAction(
   formData: FormData,
-): Promise<LeadImportState> {
+): Promise<LeadImportPreviewState> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (!can(session.role, "leads.create")) {
+    return {
+      error: "You do not have permission to import leads.",
+      fileName: null,
+      sheetName: null,
+      headers: [],
+      sampleRows: [],
+      autoMapping: [],
+      totalRows: 0,
+    };
+  }
+
+  const { file, error } = getLeadImportFile(formData);
+  if (error || !file) {
+    return {
+      error: error ?? "Choose a CSV, TSV, or Excel .xlsx file.",
+      fileName: null,
+      sheetName: null,
+      headers: [],
+      sampleRows: [],
+      autoMapping: [],
+      totalRows: 0,
+    };
+  }
+
+  let sheet: Awaited<ReturnType<typeof parseLeadImportFile>>;
+  try {
+    sheet = await parseLeadImportFile(file);
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Could not read the import file.",
+      fileName: null,
+      sheetName: null,
+      headers: [],
+      sampleRows: [],
+      autoMapping: [],
+      totalRows: 0,
+    };
+  }
+  if (sheet.records.length > 500) {
+    return {
+      error: "Import up to 500 leads at a time.",
+      fileName: null,
+      sheetName: null,
+      headers: [],
+      sampleRows: [],
+      autoMapping: [],
+      totalRows: 0,
+    };
+  }
+
+  return {
+    error: null,
+    fileName: file.name,
+    sheetName: sheet.sheetName,
+    headers: sheet.headers,
+    sampleRows: sheet.records.slice(0, 3).map(({ row }) =>
+      sheet.headers.map((_, index) => (row[index] ?? "").slice(0, 120)),
+    ),
+    autoMapping: autoMapLeadImportColumns(
+      sheet.headers,
+      sheet.records.slice(0, 20).map(({ row }) => row),
+    ),
+    totalRows: sheet.records.length,
+  };
+}
+
+export async function importLeadsAction(formData: FormData): Promise<LeadImportState> {
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "leads.create")) {
     return { ...initialImportState, error: "You do not have permission to import leads." };
   }
 
-  const file = formData.get("file");
-  const defaultPackageId = formData.get("defaultPackageId");
-  if (!(file instanceof File) || file.size === 0) {
-    return { ...initialImportState, error: "Choose a CSV file to import." };
-  }
-  if (file.size > 512 * 1024) {
-    return { ...initialImportState, error: "CSV files must be 512 KB or smaller." };
+  const { file, error } = getLeadImportFile(formData);
+  if (error || !file) {
+    return {
+      ...initialImportState,
+      error: error ?? "Choose a CSV, TSV, or Excel .xlsx file.",
+    };
   }
 
-  let rows: string[][];
-  let csvText: string;
+  let sheet: Awaited<ReturnType<typeof parseLeadImportFile>>;
   try {
-    csvText = (await file.text()).replace(/^\uFEFF/, "");
-    const header = csvText.split(/\r?\n/, 1)[0] ?? "";
-    const delimiter = header.includes("\t") && !header.includes(",") ? "\t" : ",";
-    rows = parseCsv(csvText, delimiter);
+    sheet = await parseLeadImportFile(file);
   } catch (error) {
     return {
       ...initialImportState,
-      error: error instanceof Error ? error.message : "Could not read the CSV file.",
+      error: error instanceof Error ? error.message : "Could not read the import file.",
     };
   }
-
-  const nonEmptyRecords = rows
-    .map((row, index) => ({ row, rowNumber: index + 1 }))
-    .filter(({ row }) => row.some((cell) => cell.trim() !== ""));
-  if (nonEmptyRecords.length < 2) {
-    return { ...initialImportState, error: "The CSV needs a header row and at least one lead." };
-  }
-  if (nonEmptyRecords.length > 501) {
+  if (sheet.records.length > 500) {
     return { ...initialImportState, error: "Import up to 500 leads at a time." };
   }
 
-  const headers = nonEmptyRecords[0].row.map(normalizeCsvHeader);
-  const headerIndexes = new Map(headers.map((header, index) => [header, index]));
-  const nameColumn = ["name", "fullname"].find((name) => headerIndexes.has(name));
-  const phoneColumn = ["phone", "phonenumber", "mobilenumber", "whatsappnumber"].find(
-    (name) => headerIndexes.has(name),
-  );
-  if (!nameColumn || !phoneColumn) {
+  let rawMapping: unknown;
+  try {
+    rawMapping = JSON.parse(String(formData.get("mapping") ?? ""));
+  } catch {
+    return { ...initialImportState, error: "Review the column mapping before importing." };
+  }
+  const parsedMapping = leadImportMappingSchema.safeParse(rawMapping);
+  if (!parsedMapping.success || parsedMapping.data.length !== sheet.headers.length) {
+    return { ...initialImportState, error: "The column mapping does not match this file." };
+  }
+  const mapping = parsedMapping.data;
+  if (!mapping.includes("name") || !mapping.includes("phone")) {
     return {
       ...initialImportState,
-      error: "The file must include Name/Full Name and Phone/Phone Number columns.",
+      error: "Map one column to Lead name and one to Phone number before importing.",
     };
   }
 
+  const defaultPackageId = formData.get("defaultPackageId");
   const [sources, availablePackages] = await Promise.all([
     db
       .select({ id: leadSources.id, name: leadSources.name })
@@ -844,12 +934,7 @@ export async function importLeadsAction(
     db
       .select({ id: packages.id, name: packages.name, price: packages.price })
       .from(packages)
-      .where(
-        and(
-          eq(packages.status, "ACTIVE"),
-          isNull(packages.deletedAt),
-        ),
-      ),
+      .where(and(eq(packages.status, "ACTIVE"), isNull(packages.deletedAt))),
   ]);
   const sourceByName = new Map(sources.map((source) => [source.name.toLowerCase(), source]));
   const packageByName = new Map(
@@ -863,10 +948,7 @@ export async function importLeadsAction(
       ? availablePackages.find((availablePackage) => availablePackage.id === defaultPackageId)
       : undefined;
   if (defaultPackageId && !defaultPackage) {
-    return {
-      ...initialImportState,
-      error: "Choose an active package.",
-    };
+    return { ...initialImportState, error: "Choose an active package." };
   }
   const packagePriceById = new Map(
     availablePackages.map((availablePackage) => [
@@ -877,9 +959,8 @@ export async function importLeadsAction(
 
   const sheetPhones = [
     ...new Set(
-      nonEmptyRecords
-        .slice(1)
-        .map(({ row }) => normalizePhoneForDedupe(cellAt(row, headerIndexes, phoneColumn)))
+      sheet.records
+        .map(({ row }) => normalizePhoneForDedupe(mappedCell(row, mapping, "phone")))
         .filter(Boolean),
     ),
   ];
@@ -910,69 +991,54 @@ export async function importLeadsAction(
     if (errors.length < 10) errors.push(message);
   };
 
-  for (const { row, rowNumber } of nonEmptyRecords.slice(1)) {
-    const rowPhone = normalizePhoneForDedupe(cellAt(row, headerIndexes, phoneColumn));
+  for (const { row, rowNumber } of sheet.records) {
+    const rowPhone = normalizePhoneForDedupe(mappedCell(row, mapping, "phone"));
     if (existingPhones.has(rowPhone)) {
       addError(`Row ${rowNumber}: This phone number already belongs to a lead. Existing lead skipped.`);
       continue;
     }
 
-    const packageName = cellAt(row, headerIndexes, "package").toLowerCase();
-    const sourceName = cellAt(row, headerIndexes, "source").toLowerCase();
+    const packageName = mappedCell(row, mapping, "package").toLowerCase();
+    const sourceName = mappedCell(row, mapping, "source").toLowerCase();
     const selectedPackage = packageName
       ? packageByName.get(packageName)
       : defaultPackage;
     const source = sourceName ? sourceByName.get(sourceName) : undefined;
 
     if (packageName && !selectedPackage) {
-      addError(`Row ${rowNumber}: Package "${previewCell(row, headerIndexes, "package")}" was not found or is inactive.`);
+      addError(`Row ${rowNumber}: Package "${packageName.slice(0, 80)}" was not found or is inactive.`);
       continue;
     }
     if (sourceName && !source) {
-      addError(`Row ${rowNumber}: Source "${previewCell(row, headerIndexes, "source")}" was not found or is inactive.`);
+      addError(`Row ${rowNumber}: Source "${sourceName.slice(0, 80)}" was not found or is inactive.`);
       continue;
     }
 
-    const priority = cellAt(row, headerIndexes, "priority").toUpperCase() || "MEDIUM";
-    const category = parseLeadCategory(cellAt(row, headerIndexes, "category"));
+    const category = parseLeadCategory(mappedCell(row, mapping, "category"));
     if (category.error) {
       addError(`Row ${rowNumber}: ${category.error}`);
       continue;
     }
-    const sourceData = readCsvSourceData(nonEmptyRecords[0].row, row);
-    const budget = parseBudget(
-      cellAtAny(row, headerIndexes, [
-        "price",
-        "budget",
-        "whatisyourapproximatebudgetperperson",
-      ]),
-    );
+    const sourceData = readImportSourceData(sheet.headers, row);
+    const budget = parseBudget(mappedCell(row, mapping, "budget"));
     const parsed = createLeadSchema.safeParse({
-      name: cellAtAny(row, headerIndexes, ["name", "fullname"]),
-      phone: cellAtAny(row, headerIndexes, [
-        "phone",
-        "phonenumber",
-        "mobilenumber",
-        "whatsappnumber",
-      ]),
-      alternatePhone: cellAtAny(row, headerIndexes, [
-        "alternatephone",
-        "whatsappnumber",
-      ]),
+      name: mappedCell(row, mapping, "name"),
+      phone: mappedCell(row, mapping, "phone"),
+      alternatePhone: mappedCell(row, mapping, "alternatePhone"),
       category: category.category,
-      email: cellAtAny(row, headerIndexes, ["email", "emailaddress"]),
-      company: cellAt(row, headerIndexes, "company"),
-      city: cellAt(row, headerIndexes, "city"),
-      description: cellAt(row, headerIndexes, "description"),
+      email: mappedCell(row, mapping, "email"),
+      company: mappedCell(row, mapping, "company"),
+      city: mappedCell(row, mapping, "city"),
+      state: mappedCell(row, mapping, "state"),
+      country: mappedCell(row, mapping, "country"),
+      description: mappedCell(row, mapping, "description"),
       sourceData,
-      status: parseLeadStatus(cellAt(row, headerIndexes, "leadstatus")),
+      status: parseLeadStatus(mappedCell(row, mapping, "status")),
       sourceId: source?.id,
       packageId: selectedPackage?.id,
       budget,
-      priority: ["LOW", "MEDIUM", "HIGH", "HOT"].includes(priority)
-        ? priority
-        : "MEDIUM",
-      nextFollowUpAt: cellAt(row, headerIndexes, "nextfollowup"),
+      priority: normalizeImportPriority(mappedCell(row, mapping, "priority")),
+      nextFollowUpAt: mappedCell(row, mapping, "nextFollowUpAt"),
     });
     if (!parsed.success) {
       addError(`Row ${rowNumber}: ${parsed.error.issues[0]?.message ?? "Invalid lead details."}`);
@@ -989,7 +1055,7 @@ export async function importLeadsAction(
     }
     const normalizedPhone = normalizePhoneForDedupe(parsed.data.phone);
     if (seenPhones.has(normalizedPhone)) {
-      addError(`Row ${rowNumber}: Phone number is repeated in this CSV.`);
+      addError(`Row ${rowNumber}: Phone number is repeated in this file.`);
       continue;
     }
 
@@ -1011,7 +1077,7 @@ export async function importLeadsAction(
     return {
       error: null,
       imported: 0,
-      skipped: nonEmptyRecords.length - 1,
+      skipped: sheet.records.length,
       errors,
     };
   }
@@ -1029,6 +1095,8 @@ export async function importLeadsAction(
         email: draft.email,
         company: draft.company,
         city: draft.city,
+        state: draft.state,
+        country: draft.country,
         description: draft.description,
         sourceData: Object.keys(draft.sourceData).length ? draft.sourceData : null,
         sourceId: draft.sourceId,
@@ -1053,7 +1121,7 @@ export async function importLeadsAction(
 
   const followUpValues = createdRows.flatMap((created) => {
     if (!created.phone) {
-      throw new Error("CSV import created a lead without its required phone number.");
+      throw new Error("Sheet import created a lead without its required phone number.");
     }
     const entry = validByPhone.get(created.phone);
     const dueAt = parseFollowUpDate(entry?.draft.nextFollowUpAt);
@@ -1075,7 +1143,7 @@ export async function importLeadsAction(
   return {
     error: null,
     imported: createdRows.length,
-    skipped: nonEmptyRecords.length - 1 - createdRows.length,
+    skipped: sheet.records.length - createdRows.length,
     errors:
       errorCount > errors.length
         ? [...errors, `${errorCount - errors.length} more row errors.`]

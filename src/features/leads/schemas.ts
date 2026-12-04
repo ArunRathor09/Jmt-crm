@@ -52,6 +52,8 @@ export const createLeadSchema = z.object({
   ),
   company: optionalText(150),
   city: optionalText(100),
+  state: optionalText(100),
+  country: optionalText(100),
   description: optionalText(5000),
   status: leadStatusSchema.default("NEW"),
   sourceId: z.preprocess(blankToUndefined, z.uuid().optional()),
@@ -62,7 +64,7 @@ export const createLeadSchema = z.object({
   ),
   priority: z.preprocess(
     blankToUndefined,
-    z.enum(["LOW", "MEDIUM", "HIGH", "HOT"]).default("MEDIUM"),
+    z.enum(["LOW", "MEDIUM", "HIGH", "HOT", "COLD"]).default("MEDIUM"),
   ),
   sourceData: z.record(z.string(), z.string()).default({}),
   nextFollowUpAt: optionalText(40),

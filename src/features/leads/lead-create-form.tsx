@@ -207,6 +207,7 @@ export function LeadCreateForm({
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
                 <option value="HOT">Hot</option>
+                <option value="COLD">Cold</option>
               </select>
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
