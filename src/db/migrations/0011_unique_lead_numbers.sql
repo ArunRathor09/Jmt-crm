@@ -11,7 +11,11 @@ SET "lead_number" = 'LEAD-' || to_char(numbered_leads.number, 'FM000000')
 FROM numbered_leads
 WHERE "leads"."id" = numbered_leads."id";
 
-SELECT setval('lead_number_seq', (SELECT count(*) FROM "leads"), (SELECT count(*) > 0 FROM "leads"));
+SELECT setval(
+  'lead_number_seq',
+  greatest((SELECT count(*) FROM "leads"), 1),
+  (SELECT count(*) > 0 FROM "leads")
+);
 
 ALTER TABLE "leads"
   ALTER COLUMN "lead_number"
