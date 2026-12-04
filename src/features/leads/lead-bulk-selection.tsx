@@ -14,6 +14,7 @@ import { bulkDeleteLeadsAction } from "./actions";
 
 export type LeadExportRow = {
   id: string;
+  leadNumber: string;
   name: string;
   phone: string | null;
   email: string | null;
@@ -131,6 +132,7 @@ export function LeadBulkActions() {
     if (selectedRows.length === 0) return;
 
     const columns: { label: string; key: keyof LeadExportRow }[] = [
+      { label: "Lead ID", key: "leadNumber" },
       { label: "Lead name", key: "name" },
       { label: "Phone", key: "phone" },
       { label: "Email", key: "email" },

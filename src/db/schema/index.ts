@@ -178,6 +178,7 @@ export const leads = pgTable(
   "leads",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    leadNumber: varchar("lead_number", { length: 32 }).notNull().default(sql`'LEAD-' || to_char(nextval('lead_number_seq'), 'FM000000')`),
     name: varchar("name", { length: 150 }).notNull(),
     phone: varchar("phone", { length: 20 }),
     alternatePhone: varchar("alternate_phone", { length: 20 }),
@@ -212,6 +213,7 @@ export const leads = pgTable(
       .where(sql`${table.deletedAt} is null`),
     index("leads_active_created_idx").on(table.createdAt).where(sql`${table.deletedAt} is null`),
     uniqueIndex("leads_active_phone_unique").on(table.phone).where(sql`${table.deletedAt} is null`),
+    uniqueIndex("leads_lead_number_unique").on(table.leadNumber),
   ],
 );
 

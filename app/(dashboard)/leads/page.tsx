@@ -421,6 +421,7 @@ async function LeadsContent({
   const leadRows = await db
     .select({
       id: leads.id,
+      leadNumber: leads.leadNumber,
       name: leads.name,
       phone: leads.phone,
       email: leads.email,
@@ -788,6 +789,7 @@ async function LeadsContent({
                   </th>
                 )}
                 <th className={`sticky top-0 z-40 w-14 min-w-14 border-r bg-muted px-2 py-3 font-semibold sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>S.No</th>
+                <th className="sticky top-0 z-30 min-w-[125px] bg-muted px-3 py-2.5 font-semibold">Lead ID</th>
                 <th className={`sticky top-0 z-40 w-[104px] min-w-[104px] border-r bg-muted px-2 py-2.5 font-semibold sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>Lead name</th>
                 <th className="sticky top-0 z-30 min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Company</th>
                 <th className="sticky top-0 z-30 min-w-[140px] bg-muted px-3 py-2.5 font-semibold">Phone</th>
@@ -831,6 +833,7 @@ async function LeadsContent({
                     <td className={`sticky z-20 w-14 min-w-14 border-r bg-card px-2 py-2 text-xs font-medium tabular-nums text-muted-foreground group-hover:bg-muted sm:w-16 sm:min-w-16 sm:px-4 ${canSelectLeads ? "left-11" : "left-0"}`}>
                       {(page - 1) * LEADS_PER_PAGE + index + 1}
                     </td>
+                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs font-medium text-muted-foreground">{lead.leadNumber}</td>
                     <td className={`sticky z-20 w-[104px] min-w-[104px] border-r bg-card px-2 py-2 group-hover:bg-muted sm:w-[155px] sm:min-w-[155px] sm:px-3 ${canSelectLeads ? "left-[100px] sm:left-[108px]" : "left-14 sm:left-16"}`}>
                       <Link
                         href={`/leads/${lead.id}`}
@@ -1008,7 +1011,7 @@ async function LeadsContent({
               })}
               {leadRows.length === 0 && (
                 <tr>
-                  <td colSpan={13 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
+                  <td colSpan={14 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
                     <p className="font-medium">No leads found</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {isExistingView
