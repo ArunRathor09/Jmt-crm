@@ -109,8 +109,9 @@ body {
 }
 
 .leads-workspace {
-  height: calc(100dvh - clamp(4.5rem, 4vw, 5rem));
+  height: calc(100dvh - clamp(2rem, 4vw, 4rem));
   min-height: 0;
+  overflow: hidden;
 }
 
 @media (max-width: 1023px) {
