@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, exists, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/src/db";
@@ -61,62 +61,74 @@ export type LeadImportPreviewState = {
 export async function searchLeadAssigneesAction(input: {
   query: string;
   leadId?: string;
+  after?: { id: string; fullName: string } | null;
 }) {
   const parsed = z.object({
-    query: z.string().trim().min(2).max(100),
+    query: z.string().trim().max(100),
     leadId: z.uuid().optional(),
+    after: z.object({ id: z.uuid(), fullName: z.string().max(150) }).nullable().optional(),
   }).safeParse(input);
-  if (!parsed.success) return [];
+  if (!parsed.success || (parsed.data.query.length === 1)) {
+    return { users: [], nextCursor: null };
+  }
 
   const session = await getSession();
-  if (!session || !can(session.role, "leads.view")) return [];
-  if (parsed.data.leadId && !can(session.role, "leads.assign")) return [];
+  if (!session || !can(session.role, "leads.view")) return { users: [], nextCursor: null };
+  if (parsed.data.leadId && !can(session.role, "leads.assign")) return { users: [], nextCursor: null };
 
-  let category: (typeof userLeadCategories.category.enumValues)[number] | null = null;
   if (parsed.data.leadId) {
     const [lead] = await db
       .select({ category: leads.category, assignedTo: leads.assignedTo })
       .from(leads)
       .where(and(eq(leads.id, parsed.data.leadId), isNull(leads.deletedAt)))
       .limit(1);
-    if (!lead) return [];
-    category = lead.category;
-
+    if (!lead) return { users: [], nextCursor: null };
     if (session.role === "STAFF" && lead.assignedTo !== session.userId) {
-      const categoryAccess = category
+      const categoryAccess = lead.category
         ? await db
             .select({ category: userLeadCategories.category })
             .from(userLeadCategories)
             .where(and(
               eq(userLeadCategories.userId, session.userId),
-              eq(userLeadCategories.category, category),
+              eq(userLeadCategories.category, lead.category),
             ))
             .limit(1)
         : [];
-      if (!categoryAccess.length) return [];
+      if (!categoryAccess.length) return { users: [], nextCursor: null };
     }
   }
 
   const conditions = [
     eq(users.active, true),
     isNull(users.deletedAt),
-    ilike(users.fullName, `%${parsed.data.query}%`),
   ];
-  if (parsed.data.leadId) {
-    conditions.push(
-      category
-        ? or(ne(users.role, "STAFF"), eq(userLeadCategories.category, category))!
-        : ne(users.role, "STAFF"),
-    );
+  if (parsed.data.query.length >= 2) {
+    conditions.push(or(
+      ilike(users.fullName, `%${parsed.data.query}%`),
+      ilike(users.username, `%${parsed.data.query}%`),
+    )!);
   }
-
-  return db
-    .selectDistinct({ id: users.id, fullName: users.fullName })
+  if (parsed.data.after) {
+    conditions.push(or(
+      gt(users.fullName, parsed.data.after.fullName),
+      and(eq(users.fullName, parsed.data.after.fullName), gt(users.id, parsed.data.after.id)),
+    )!);
+  }
+  const rows = await db
+    .selectDistinct({ id: users.id, fullName: users.fullName, username: users.username })
     .from(users)
     .leftJoin(userLeadCategories, eq(userLeadCategories.userId, users.id))
     .where(and(...conditions))
     .orderBy(asc(users.fullName), asc(users.id))
-    .limit(20);
+    .limit(51);
+  const page = rows.slice(0, 50);
+  const lastUser = page[page.length - 1];
+  return {
+    users: page,
+    nextCursor: rows.length > 50 && lastUser
+      ? { id: lastUser.id, fullName: lastUser.fullName }
+      : null,
+  };
 }
 
 export type FollowUpScheduleState = {

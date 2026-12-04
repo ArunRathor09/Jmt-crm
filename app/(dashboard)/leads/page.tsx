@@ -765,14 +765,28 @@ async function LeadsContent({
           </details>
         </div>
 
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-y border-border/70 bg-gradient-to-r from-background via-primary/[0.025] to-background px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tracking-tight">
+              {isExistingView ? "Existing lead records" : "Lead records"}
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Select a lead to view details. Click an owner to assign a team member.
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-primary/15 bg-primary/[0.06] px-3 py-1.5 text-xs font-medium tabular-nums text-primary">
+            {totalLeads === 0 ? 0 : (page - 1) * LEADS_PER_PAGE + 1}–{Math.min(page * LEADS_PER_PAGE, totalLeads)} of {totalLeads}
+          </span>
+        </div>
+
         <div
           role="region"
           aria-label={isExistingView ? "Existing leads table" : "Leads table"}
           tabIndex={0}
-          className="isolate min-h-0 flex-1 overflow-auto overscroll-contain scroll-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="isolate min-h-0 flex-1 overflow-auto overscroll-contain scroll-smooth bg-gradient-to-b from-background/70 to-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <table className="w-full min-w-[93.75rem] border-separate border-spacing-0 text-left text-xs sm:text-sm">
-            <thead className="sticky top-0 z-50 bg-muted/95 text-[0.6875rem] uppercase tracking-wide text-muted-foreground shadow-[0_8px_12px_-12px_rgba(15,23,42,0.65)] backdrop-blur-sm">
+            <thead className="sticky top-0 z-50 bg-gradient-to-b from-muted/95 to-muted/85 text-[0.6875rem] uppercase tracking-wide text-muted-foreground shadow-[0_8px_12px_-12px_rgba(15,23,42,0.65)] backdrop-blur-md">
               <tr>
                 {canSelectLeads && (
                   <th className="sticky left-0 top-0 z-40 w-11 min-w-11 border-r bg-muted/95 px-3 py-3 text-center font-semibold backdrop-blur-sm">
@@ -788,8 +802,8 @@ async function LeadsContent({
                 <th className="sticky top-0 z-30 min-w-[9.0625rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Stage</th>
                 <th className="sticky top-0 z-30 min-w-[6.25rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Priority</th>
                 <th className="sticky top-0 z-30 min-w-[6.875rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Category</th>
-                <th className="sticky top-0 z-30 min-w-[11.25rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">User Assigned</th>
-                <th className="sticky top-0 z-30 min-w-[10.625rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Query</th>
+                <th className="sticky top-0 z-30 min-w-[13rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Assigned owner</th>
+                <th className="sticky top-0 z-30 min-w-[10.625rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Assignment query</th>
                 <th className="sticky top-0 z-30 min-w-[10.625rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Next follow-up</th>
                 <th className="sticky right-0 top-0 z-40 w-[5.5rem] min-w-[5.5rem] border-l bg-muted/95 px-1 py-3 text-right font-semibold backdrop-blur-sm sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
               </tr>
@@ -810,7 +824,7 @@ async function LeadsContent({
                   : null;
                 const hasBeenUpdated = lead.updatedAt.getTime() > lead.createdAt.getTime();
                 return (
-                  <tr key={lead.id} className="group transition-colors duration-200 even:bg-muted/20 hover:bg-primary/[0.045]">
+                  <tr key={lead.id} className="group align-middle transition-colors duration-200 odd:bg-card even:bg-muted/25 hover:bg-primary/[0.055]">
                     {canSelectLeads && (
                       <td className="sticky left-0 z-20 w-11 min-w-11 border-r bg-card px-3 py-3 text-center group-hover:bg-muted">
                         <LeadRowCheckbox leadId={lead.id} leadName={lead.name} />
