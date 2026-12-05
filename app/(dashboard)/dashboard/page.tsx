@@ -10,7 +10,6 @@ import {
   BriefcaseBusiness,
   CalendarClock,
   CheckSquare2,
-  Clock3,
   Users,
 } from "lucide-react";
 
@@ -161,195 +160,112 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="workspace-page space-y-6 sm:space-y-8">
-      <header className="relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br from-primary via-primary to-[#08284a] px-5 py-6 text-primary-foreground shadow-lg shadow-primary/10 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-7 sm:py-7">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-20 hidden h-64 w-64 rounded-full border-[2rem] border-white/10 sm:block"
-        />
-        <div className="relative min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/70">
-            {new Intl.DateTimeFormat("en-IN", {
-              dateStyle: "full",
-              timeZone: "Asia/Kolkata",
-            }).format(new Date())}
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Welcome back, {session.fullName}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-primary-foreground/75">
-            Here&apos;s a quick view of your leads and the next actions for your team.
-          </p>
+    <div className="workspace-page space-y-6 pb-8 sm:space-y-8">
+      <header className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-[#123d69] via-primary to-[#071d35] px-5 py-7 text-primary-foreground shadow-xl shadow-primary/15 sm:px-8 sm:py-9">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[2.5rem] border-white/[0.07]" />
+        <div aria-hidden="true" className="pointer-events-none absolute right-28 top-16 h-40 w-40 rounded-full bg-white/[0.04] blur-2xl" />
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-white/75">
+              <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" />
+              {new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }).format(new Date())}
+            </div>
+            <h1 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">Welcome back, {session.fullName}</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">Your workspace at a glance. Review your pipeline and plan the next customer conversations.</p>
+          </div>
+          <Link href="/leads" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-primary shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-white/90">
+            Manage leads <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
         </div>
-        <Link
-          href="/leads"
-          className="relative mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-primary shadow-sm transition-all hover:-translate-y-0.5 hover:bg-white/90 sm:mt-0 sm:w-auto"
-        >
-          Manage leads
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi) => {
+      <section aria-label="Performance overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
+        {kpis.map((kpi, index) => {
           const Icon = kpi.icon;
-          const value =
-            typeof kpi.value === "number"
-              ? new Intl.NumberFormat("en-IN").format(kpi.value)
-              : kpi.value;
+          const value = typeof kpi.value === "number" ? new Intl.NumberFormat("en-IN").format(kpi.value) : kpi.value;
           return (
-            <article
-              key={kpi.label}
-              className="group relative overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-6"
-            >
-              <div className="flex items-start justify-between gap-3">
+            <article key={kpi.label} className="group relative overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg sm:p-6">
+              <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-medium text-muted-foreground">{kpi.label}</p>
-                <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${kpi.iconTone}`}>
-                  <Icon className="h-4 w-4" />
-                </div>
+                <span className={`grid h-11 w-11 place-items-center rounded-2xl ${kpi.iconTone}`}><Icon aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" /></span>
               </div>
-              <p className="mt-5 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-                {value}
-              </p>
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-primary/70 transition-transform duration-200 group-hover:scale-x-100"
-              />
+              <div className="mt-5 flex items-end justify-between">
+                <p className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{value}</p>
+                <span className="text-xs font-medium text-muted-foreground">{index === 2 ? "of total leads" : "in your workspace"}</span>
+              </div>
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-primary/70 transition-transform duration-200 group-hover:scale-x-100" />
             </article>
           );
         })}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
-                <Users className="h-4 w-4" />
-              </span>
-              <h2 className="font-semibold tracking-tight">Assigned leads</h2>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {assignedLeads.length
-                ? `Showing ${assignedLeads.length} leads assigned to you`
-                : "No leads are currently assigned to you"}
-            </p>
-          </div>
-          <Link
-            href="/leads?scope=assigned"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
-          >
-            View all <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        {assignedLeads.length > 0 ? (
-          <div className="divide-y">
-            {assignedLeads.map((lead) => {
-              const assignedBy = assignedByMap.get(lead.id);
-              return (
-                <Link
-                  key={lead.id}
-                  href={`/leads/${lead.id}`}
-                  className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/30 sm:px-6"
-                >
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <Users className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{lead.name}</p>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {lead.leadNumber}
-                      {lead.phone ? ` · ${lead.phone}` : ""}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-xs font-medium">{lead.status.replaceAll("_", " ")}</p>
-                    <p className="mt-1 text-[0.6875rem] text-muted-foreground">
-                      Assigned by {assignedBy?.assignedByName ?? "Not recorded"}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="px-5 py-10 text-center sm:px-6">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-muted text-muted-foreground">
-              <Users className="h-5 w-5" />
-            </div>
-            <p className="mt-3 text-sm font-medium">No assigned leads yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Leads assigned to you will appear here.
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
-                <CalendarClock className="h-4 w-4" />
-              </span>
-              <h2 className="font-semibold tracking-tight">Next follow-ups</h2>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {upcomingFollowups.length
-                ? `Showing the next ${upcomingFollowups.length} scheduled follow-ups`
-                : "No pending follow-ups"}
-            </p>
-          </div>
-          <Link
-            href="/leads"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
-          >
-            View leads <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        {upcomingFollowups.length > 0 && (
-          <div className="divide-y">
-            {upcomingFollowups.map((followup) => (
-              <div
-                key={followup.id}
-                className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/30 sm:px-6"
-              >
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">
-                  <Clock3 className="h-4 w-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{followup.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {followup.phone ?? followup.type}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p
-                    className={`text-[0.6875rem] font-semibold ${
-                      followup.isOverdue
-                        ? "text-destructive"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {followup.isOverdue ? "Overdue" : "Scheduled"}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{formatDate(followup.dueAt)}</p>
-                </div>
+      <section className="grid items-start gap-5 xl:grid-cols-2 xl:gap-6">
+        <article className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="flex items-start justify-between gap-3 border-b px-5 py-5 sm:px-6">
+            <div>
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><Users aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" /></span>
+                <div><h2 className="font-semibold tracking-tight">Assigned leads</h2><p className="mt-0.5 text-xs text-muted-foreground">Your active pipeline</p></div>
               </div>
-            ))}
-          </div>
-        )}
-        {upcomingFollowups.length === 0 && (
-          <div className="px-5 py-10 text-center sm:px-6">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-muted text-muted-foreground">
-              <CalendarClock className="h-5 w-5" />
             </div>
-            <p className="mt-3 text-sm font-medium">You&apos;re all caught up</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Scheduled follow-ups will appear here.
-            </p>
+            <Link href="/leads?scope=assigned" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5">View all <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>
           </div>
-        )}
+          <div className="flex items-center justify-between border-b bg-muted/25 px-5 py-3 text-xs text-muted-foreground sm:px-6">
+            <span>Recently updated</span><span className="rounded-full bg-background px-2.5 py-1 font-semibold text-foreground">{assignedLeads.length} shown</span>
+          </div>
+          {assignedLeads.length > 0 ? (
+            <div className="space-y-3 p-4 sm:p-5">
+              {assignedLeads.map((lead) => {
+                const assignedBy = assignedByMap.get(lead.id);
+                return (
+                  <Link key={lead.id} href={`/leads/${lead.id}`} className="group block rounded-xl border bg-background p-4 transition hover:border-primary/30 hover:bg-muted/20 hover:shadow-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0"><p className="truncate font-semibold tracking-tight group-hover:text-primary">{lead.name}</p><p className="mt-1 text-xs font-medium text-muted-foreground">{lead.leadNumber}</p></div>
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[0.6875rem] font-semibold text-primary">{lead.status.replaceAll("_", " ")}</span>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-3">
+                      <div className="min-w-0"><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Contact</p><p className="mt-1 truncate text-xs font-medium">{lead.phone || "No phone added"}</p></div>
+                      <div className="min-w-0"><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Assigned by</p><p className="mt-1 truncate text-xs font-medium">{assignedBy?.assignedByName ?? "Not recorded"}</p></div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="px-5 py-12 text-center sm:px-6"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Users aria-hidden="true" className="h-5 w-5" /></div><p className="mt-3 text-sm font-semibold">No assigned leads yet</p><p className="mt-1 text-sm text-muted-foreground">Leads assigned to you will appear here.</p></div>
+          )}
+        </article>
+
+        <article className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="flex items-start justify-between gap-3 border-b px-5 py-5 sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300"><CalendarClock aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" /></span>
+              <div><h2 className="font-semibold tracking-tight">Next follow-ups</h2><p className="mt-0.5 text-xs text-muted-foreground">Keep every conversation moving</p></div>
+            </div>
+            <Link href="/leads" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5">View leads <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>
+          </div>
+          <div className="flex items-center justify-between border-b bg-muted/25 px-5 py-3 text-xs text-muted-foreground sm:px-6">
+            <span>Upcoming schedule</span><span className="rounded-full bg-background px-2.5 py-1 font-semibold text-foreground">{upcomingFollowups.length} scheduled</span>
+          </div>
+          {upcomingFollowups.length > 0 ? (
+            <div className="space-y-3 p-4 sm:p-5">
+              {upcomingFollowups.map((followup) => (
+                <article key={followup.id} className="rounded-xl border bg-background p-4 transition hover:border-primary/25 hover:shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0"><p className="truncate font-semibold tracking-tight">{followup.name}</p><p className="mt-1 text-xs text-muted-foreground">{followup.phone ?? followup.type}</p></div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold ${followup.isOverdue ? "bg-destructive/10 text-destructive" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>{followup.isOverdue ? "Overdue" : "Scheduled"}</span>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-3">
+                    <div><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Follow-up type</p><p className="mt-1 text-xs font-medium">{followup.type.replaceAll("_", " ")}</p></div>
+                    <div><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Due date</p><p className="mt-1 text-xs font-medium">{formatDate(followup.dueAt)}</p></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="px-5 py-12 text-center sm:px-6"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><CalendarClock aria-hidden="true" className="h-5 w-5" /></div><p className="mt-3 text-sm font-semibold">You&apos;re all caught up</p><p className="mt-1 text-sm text-muted-foreground">Scheduled follow-ups will appear here.</p></div>
+          )}
+        </article>
       </section>
     </div>
   );
