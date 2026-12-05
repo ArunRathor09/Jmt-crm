@@ -16,7 +16,6 @@ import {
 import {
   ArrowRight,
   ChevronDown,
-  Eye,
   Plus,
   Search,
   SlidersHorizontal,
@@ -932,14 +931,6 @@ async function LeadsContent({
                     </td>
                     <td className="sticky right-0 z-20 w-[5.5rem] min-w-[5.5rem] border-l bg-card px-1 py-3 group-hover:bg-muted sm:w-32 sm:min-w-32 sm:px-2">
                       <div className="flex items-center justify-end gap-1 sm:gap-2">
-                        <Link
-                          href={`/leads/${lead.id}`}
-                          aria-label={`View ${lead.name}`}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border bg-background px-0 text-xs font-medium transition-colors hover:bg-accent sm:w-auto sm:px-2.5"
-                        >
-                          <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">View</span>
-                        </Link>
                         {(canEditLeads || canScheduleFollowUp) && (
                           <LeadEditDialog
                             leadId={lead.id}

@@ -31,6 +31,8 @@ function formatDate(value: Date) {
   }).format(value);
 }
 
+
+
 export default async function DashboardPage() {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -85,6 +87,7 @@ export default async function DashboardPage() {
   ]);
   const stats = statsResult.rows[0];
   if (!stats) throw new Error("Dashboard statistics query returned no result.");
+
 
   const conversionRate = stats.totalLeads
     ? `${Math.round((stats.wonLeads / stats.totalLeads) * 100)}%`
