@@ -110,6 +110,7 @@ export default async function FollowUpsPage({
         leadId: followups.leadId,
         name: sql<string>`coalesce(${leads.name}, ${customers.name}, 'Follow-up')`,
         phone: sql<string | null>`coalesce(${leads.phone}, ${customers.phone})`,
+        leadAssignedTo: leads.assignedTo,
         dueAt: followups.dueAt,
         type: followups.type,
         status: followups.status,
@@ -246,7 +247,13 @@ export default async function FollowUpsPage({
                       <Clock3 aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
                       {formatDate(followUp.dueAt)}
                     </span>
-                    {followUp.phone && <span>{followUp.phone}</span>}
+                    {followUp.phone && (
+                      <span>
+                        {session.role === "STAFF"
+                          ? "XXX-XXX-XXXX"
+                          : followUp.phone}
+                      </span>
+                    )}
                     <span>Priority: {followUp.priority}</span>
                     {followUp.assignedToName && <span>Assigned to {followUp.assignedToName}</span>}
                   </div>

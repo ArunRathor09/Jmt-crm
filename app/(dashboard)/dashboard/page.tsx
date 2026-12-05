@@ -12,6 +12,7 @@ import {
   CheckSquare2,
   Users,
 } from "lucide-react";
+import { LeadPhoneSearch } from "@/src/features/leads/lead-phone-search";
 
 type DashboardStats = {
   totalLeads: number;
@@ -71,6 +72,7 @@ export default async function DashboardPage() {
         type: followups.type,
         name: sql<string>`coalesce(${leads.name}, ${customers.name}, 'Follow-up')`,
         phone: sql<string | null>`coalesce(${leads.phone}, ${customers.phone})`,
+        leadAssignedTo: leads.assignedTo,
       })
       .from(followups)
       .leftJoin(leads, sql`${followups.leadId} = ${leads.id}`)
@@ -179,6 +181,8 @@ export default async function DashboardPage() {
         </div>
       </header>
 
+      {session.role === "STAFF" && <LeadPhoneSearch />}
+
       <section aria-label="Performance overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
         {kpis.map((kpi, index) => {
           const Icon = kpi.icon;
@@ -224,7 +228,7 @@ export default async function DashboardPage() {
                       <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[0.6875rem] font-semibold text-primary">{lead.status.replaceAll("_", " ")}</span>
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-3">
-                      <div className="min-w-0"><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Contact</p><p className="mt-1 truncate text-xs font-medium">{lead.phone || "No phone added"}</p></div>
+                      <div className="min-w-0"><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Contact</p><p className="mt-1 truncate text-xs font-medium">{session.role === "STAFF" ? "XXX-XXX-XXXX" : lead.phone || "No phone added"}</p></div>
                       <div className="min-w-0"><p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Assigned by</p><p className="mt-1 truncate text-xs font-medium">{assignedBy?.assignedByName ?? "Not recorded"}</p></div>
                     </div>
                   </Link>
@@ -252,7 +256,14 @@ export default async function DashboardPage() {
               {upcomingFollowups.map((followup) => (
                 <article key={followup.id} className="rounded-xl border bg-background p-4 transition hover:border-primary/25 hover:shadow-sm">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0"><p className="truncate font-semibold tracking-tight">{followup.name}</p><p className="mt-1 text-xs text-muted-foreground">{followup.phone ?? followup.type}</p></div>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold tracking-tight">{followup.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {session.role === "STAFF"
+                          ? "XXX-XXX-XXXX"
+                          : followup.phone ?? followup.type}
+                      </p>
+                    </div>
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold ${followup.isOverdue ? "bg-destructive/10 text-destructive" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>{followup.isOverdue ? "Overdue" : "Scheduled"}</span>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-3">

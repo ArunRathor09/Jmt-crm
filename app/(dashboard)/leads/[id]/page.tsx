@@ -62,10 +62,6 @@ export default async function LeadDetailsPage({
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "leads.view")) redirect("/dashboard");
-  const assignedCategories = session.role === "STAFF"
-    ? (await db.select({ category: userLeadCategories.category }).from(userLeadCategories).where(eq(userLeadCategories.userId, session.userId))).map((row) => row.category)
-    : null;
-
   const parsedId = z.uuid().safeParse((await params).id);
   if (!parsedId.success) notFound();
 
@@ -104,12 +100,7 @@ export default async function LeadDetailsPage({
     .where(and(eq(leads.id, parsedId.data), isNull(leads.deletedAt)))
     .limit(1);
 
-  if (
-    !lead ||
-    (assignedCategories &&
-      lead.assignedTo !== session.userId &&
-      (!lead.category || !assignedCategories.includes(lead.category)))
-  ) {
+  if (!lead) {
     notFound();
   }
 
@@ -194,7 +185,10 @@ export default async function LeadDetailsPage({
   }])).values()];
 
   const sourceEntries = Object.entries(lead.sourceData ?? {});
-  const whatsappUrl = getWhatsAppUrl(lead.alternatePhone ?? lead.phone);
+  const canViewFullPhone = session.role !== "STAFF";
+  const visiblePhone = canViewFullPhone ? lead.phone : null;
+  const visibleAlternatePhone = canViewFullPhone ? lead.alternatePhone : null;
+  const whatsappUrl = getWhatsAppUrl(visibleAlternatePhone ?? visiblePhone);
   const nextFollowUp = nextFollowUpRows[0] ?? null;
 
   return (
@@ -232,9 +226,9 @@ export default async function LeadDetailsPage({
               </div>
             </div>
             <div className="flex flex-wrap gap-2 lg:justify-end">
-              {lead.phone && (
+              {visiblePhone && (
                 <a
-                  href={`tel:${lead.phone}`}
+                  href={`tel:${visiblePhone}`}
                   className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
                 >
                   <PhoneCall className="h-4 w-4" />
@@ -360,16 +354,16 @@ export default async function LeadDetailsPage({
               <DetailItem
                 label="Calling number"
                 value={
-                  lead.phone ? (
-                    <a href={`tel:${lead.phone}`} className="text-primary hover:underline">
-                      {lead.phone}
+                  visiblePhone ? (
+                    <a href={`tel:${visiblePhone}`} className="text-primary hover:underline">
+                      {visiblePhone}
                     </a>
-                  ) : "Not provided"
+                  ) : "XXX-XXX-XXXX"
                 }
               />
               <DetailItem
                 label="WhatsApp number"
-                value={lead.alternatePhone ?? lead.phone}
+                value={visibleAlternatePhone ?? visiblePhone ?? "XXX-XXX-XXXX"}
               />
               <DetailItem
                 label="Email"

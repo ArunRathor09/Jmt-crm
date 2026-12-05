@@ -272,10 +272,6 @@ async function LeadsContent({
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "leads.view")) redirect("/dashboard");
-  const assignedCategories = session.role === "STAFF"
-    ? (await db.select({ category: userLeadCategories.category }).from(userLeadCategories).where(eq(userLeadCategories.userId, session.userId))).map((row) => row.category)
-    : null;
-
   const params = await searchParams;
   const isAssignedScope = params.scope === "assigned";
   const isExistingView = params.view === "existing";
@@ -305,17 +301,6 @@ async function LeadsContent({
   const queryStatuses = ["OPEN", "CLOSED", "NONE"] as const;
   const selectedQueryStatus = queryStatuses.find((status) => status === params.queryStatus);
   const conditions = [isNull(leads.deletedAt)];
-  if (assignedCategories) {
-    const categoryAccess = assignedCategories.length
-      ? inArray(leads.category, assignedCategories)
-      : null;
-    conditions.push(
-      categoryAccess
-        ? or(categoryAccess, eq(leads.assignedTo, session.userId))!
-        : eq(leads.assignedTo, session.userId),
-    );
-  }
-
   if (selectedPackageId) conditions.push(eq(leads.packageId, selectedPackageId));
   if (selectedDateRange) {
     const dateBounds = getLeadDateBounds(
@@ -548,6 +533,7 @@ async function LeadsContent({
         canExportLeads
           ? leadRows.map((lead) => ({
               ...lead,
+          phone: session.role === "STAFF" ? "XXX-XXX-XXXX" : lead.phone,
               createdAt: formatDate(lead.createdAt),
             }))
           : []
@@ -905,9 +891,13 @@ async function LeadsContent({
                     </td>
                     <td className="px-3 py-3">
                       {lead.phone ? (
-                        <a href={`tel:${lead.phone}`} className="text-primary hover:underline">
-                          {lead.phone}
-                        </a>
+                        session.role === "STAFF" ? (
+                          <span className="font-mono text-muted-foreground">XXX-XXX-XXXX</span>
+                        ) : (
+                          <a href={`tel:${lead.phone}`} className="text-primary hover:underline">
+                            {lead.phone}
+                          </a>
+                        )
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
