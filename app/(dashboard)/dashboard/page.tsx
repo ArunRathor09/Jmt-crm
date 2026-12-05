@@ -1,8 +1,8 @@
-import { and, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/src/db";
-import { customers, followups, leads, tasks } from "@/src/db/schema";
+import { auditLogs, customers, followups, leads, tasks, users } from "@/src/db/schema";
 import { getSession } from "@/src/lib/auth/session";
 import {
   ArrowRight,
@@ -38,7 +38,7 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
   if (session.mustChangePassword) redirect("/change-password");
 
-  const [statsResult, upcomingFollowups] = await Promise.all([
+  const [statsResult, upcomingFollowups, assignedLeads] = await Promise.all([
     db.execute<DashboardStats>(sql`
       with lead_stats as (
         select
@@ -84,9 +84,50 @@ export default async function DashboardPage() {
       )
       .orderBy(followups.dueAt)
       .limit(5),
+    db
+      .select({
+        id: leads.id,
+        leadNumber: leads.leadNumber,
+        name: leads.name,
+        phone: leads.phone,
+        status: leads.status,
+        priority: leads.priority,
+        category: leads.category,
+        updatedAt: leads.updatedAt,
+      })
+      .from(leads)
+      .where(and(eq(leads.assignedTo, session.userId), isNull(leads.deletedAt)))
+      .orderBy(sql`${leads.updatedAt} desc`)
+      .limit(5),
   ]);
   const stats = statsResult.rows[0];
   if (!stats) throw new Error("Dashboard statistics query returned no result.");
+
+  const assignedLeadIds = assignedLeads.map((lead) => lead.id);
+  const assignedByRows =
+    assignedLeadIds.length === 0
+      ? []
+      : await db
+          .selectDistinctOn([auditLogs.entityId], {
+            entityId: auditLogs.entityId,
+            assignedByName: users.fullName,
+            assignedAt: auditLogs.createdAt,
+          })
+          .from(auditLogs)
+          .leftJoin(users, eq(auditLogs.actorId, users.id))
+          .where(
+            and(
+              eq(auditLogs.entityType, "LEAD"),
+              eq(auditLogs.action, "LEAD_ASSIGNED"),
+              inArray(auditLogs.entityId, assignedLeadIds),
+            ),
+          )
+          .orderBy(auditLogs.entityId, desc(auditLogs.createdAt));
+  const assignedByMap = new Map(
+    assignedByRows
+      .filter((row) => row.entityId)
+      .map((row) => [row.entityId as string, row]),
+  );
 
 
   const conversionRate = stats.totalLeads
@@ -177,6 +218,71 @@ export default async function DashboardPage() {
             </article>
           );
         })}
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Users className="h-4 w-4" />
+              </span>
+              <h2 className="font-semibold tracking-tight">Assigned leads</h2>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {assignedLeads.length
+                ? `Showing ${assignedLeads.length} leads assigned to you`
+                : "No leads are currently assigned to you"}
+            </p>
+          </div>
+          <Link
+            href="/leads?scope=assigned"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
+          >
+            View all <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        {assignedLeads.length > 0 ? (
+          <div className="divide-y">
+            {assignedLeads.map((lead) => {
+              const assignedBy = assignedByMap.get(lead.id);
+              return (
+                <Link
+                  key={lead.id}
+                  href={`/leads/${lead.id}`}
+                  className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/30 sm:px-6"
+                >
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <Users className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{lead.name}</p>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                      {lead.leadNumber}
+                      {lead.phone ? ` · ${lead.phone}` : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs font-medium">{lead.status.replaceAll("_", " ")}</p>
+                    <p className="mt-1 text-[0.6875rem] text-muted-foreground">
+                      Assigned by {assignedBy?.assignedByName ?? "Not recorded"}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="px-5 py-10 text-center sm:px-6">
+            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-muted text-muted-foreground">
+              <Users className="h-5 w-5" />
+            </div>
+            <p className="mt-3 text-sm font-medium">No assigned leads yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Leads assigned to you will appear here.
+            </p>
+          </div>
+        )}
       </section>
 
       <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">

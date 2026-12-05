@@ -27,6 +27,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/src/db";
 import {
+  auditLogs,
   followups,
   leadCategoryEnum,
   leadQueries,
@@ -66,6 +67,7 @@ type LeadPageQuery = {
   fromDate?: string;
   toDate?: string;
   view?: string;
+  scope?: string;
   page?: string;
 };
 
@@ -168,6 +170,7 @@ function LeadPagination({
       "fromDate",
       "toDate",
       "view",
+      "scope",
     ] as const) {
       const value = params[key];
       if (value) query.set(key, value);
@@ -274,6 +277,7 @@ async function LeadsContent({
     : null;
 
   const params = await searchParams;
+  const isAssignedScope = params.scope === "assigned";
   const isExistingView = params.view === "existing";
   const filterState = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -369,9 +373,12 @@ async function LeadsContent({
     );
   }
 
-  const activeViewCondition = eq(leads.isExisting, isExistingView);
+  const activeViewCondition = isAssignedScope
+    ? eq(leads.assignedTo, session.userId)
+    : eq(leads.isExisting, isExistingView);
   const otherViewCondition = eq(leads.isExisting, !isExistingView);
-  const [countResult, otherViewCountResult, packageOptions] = await Promise.all([
+  const assignedScopeCondition = eq(leads.assignedTo, session.userId);
+  const [countResult, otherViewCountResult, assignedCountResult, packageOptions] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(leads)
@@ -380,6 +387,10 @@ async function LeadsContent({
       .select({ count: sql<number>`count(*)::int` })
       .from(leads)
       .where(and(...conditions, otherViewCondition)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(leads)
+      .where(and(...conditions, assignedScopeCondition)),
     db
       .select({ id: packages.id, name: packages.name })
       .from(packages)
@@ -399,6 +410,7 @@ async function LeadsContent({
     : [];
   const totalLeads = countResult[0]?.count ?? 0;
   const otherViewTotal = otherViewCountResult[0]?.count ?? 0;
+  const assignedLeadsTotal = assignedCountResult[0]?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalLeads / LEADS_PER_PAGE));
   const page = Math.min(parsePage(params.page), totalPages);
   const leadRows = await db
@@ -472,6 +484,30 @@ async function LeadsContent({
           .where(inArray(leadQueries.leadId, leadIds))
           .orderBy(leadQueries.leadId, desc(leadQueries.assignedAt));
   const latestQueryByLead = new Map(latestQueries.map((query) => [query.leadId, query]));
+  const assignedByRows =
+    leadIds.length === 0
+      ? []
+      : await db
+          .selectDistinctOn([auditLogs.entityId], {
+            entityId: auditLogs.entityId,
+            assignedByName: usersTable.fullName,
+            assignedAt: auditLogs.createdAt,
+          })
+          .from(auditLogs)
+          .leftJoin(usersTable, eq(auditLogs.actorId, usersTable.id))
+          .where(
+            and(
+              eq(auditLogs.entityType, "LEAD"),
+              eq(auditLogs.action, "LEAD_ASSIGNED"),
+              inArray(auditLogs.entityId, leadIds),
+            ),
+          )
+          .orderBy(auditLogs.entityId, desc(auditLogs.createdAt));
+  const assignedByMap = new Map(
+    assignedByRows
+      .filter((row) => row.entityId)
+      .map((row) => [row.entityId as string, row]),
+  );
 
   const canAssignLeads = can(session.role, "leads.assign");
   const canEditLeads = can(session.role, "leads.edit");
@@ -492,7 +528,15 @@ async function LeadsContent({
   const hrefForView = (view: "new" | "existing") => {
     const query = new URLSearchParams(filterState);
     query.delete("page");
+    query.delete("scope");
     query.set("view", view);
+    return `/leads?${query.toString()}`;
+  };
+  const hrefForAssignedScope = () => {
+    const query = new URLSearchParams(filterState);
+    query.delete("page");
+    query.delete("view");
+    query.set("scope", "assigned");
     return `/leads?${query.toString()}`;
   };
 
@@ -564,7 +608,11 @@ async function LeadsContent({
               </span>
               <div>
                 <h2 id="lead-summary-heading" className="font-semibold tracking-tight">
-                  {isExistingView ? "Existing leads" : "Lead summary"}
+                  {isAssignedScope
+                    ? "Assigned to me"
+                    : isExistingView
+                      ? "Existing leads"
+                      : "Lead summary"}
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   Showing <span className="font-semibold tabular-nums text-foreground">{totalLeads}</span> matching {totalLeads === 1 ? "lead" : "leads"}
@@ -583,6 +631,18 @@ async function LeadsContent({
             )}
             {canSelectLeads && <LeadBulkActions />}
             <div className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/70 p-1">
+              <Link
+                href={hrefForAssignedScope()}
+                aria-current={isAssignedScope ? "page" : undefined}
+                className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${
+                  isAssignedScope
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-background"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" /> Assigned to me{" "}
+                <span className="tabular-nums opacity-75">{assignedLeadsTotal}</span>
+              </Link>
               <Link
                 href={hrefForView("new")}
                 aria-current={!isExistingView ? "page" : undefined}
@@ -638,6 +698,7 @@ async function LeadsContent({
             className="mt-2 space-y-3 rounded-xl border border-border/70 bg-background/75 p-3 shadow-inner sm:p-4"
           >
             <input type="hidden" name="view" value={isExistingView ? "existing" : "new"} />
+            {isAssignedScope && <input type="hidden" name="scope" value="assigned" />}
             <div className="grid grid-cols-1 gap-2 min-[26.25rem]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
               <div className="relative min-w-0 min-[26.25rem]:col-span-2 sm:col-span-1">
                 <Search
@@ -737,7 +798,13 @@ async function LeadsContent({
               <div className="flex items-center gap-2">
                 {activeFilterCount > 0 && (
                   <Link
-                    href={isExistingView ? "/leads?view=existing" : "/leads"}
+                    href={
+                      isAssignedScope
+                        ? "/leads?scope=assigned"
+                        : isExistingView
+                          ? "/leads?view=existing"
+                          : "/leads"
+                    }
                     className="inline-flex h-9 items-center justify-center rounded-lg border border-input bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-accent hover:text-foreground"
                   >
                     Clear all
@@ -759,7 +826,11 @@ async function LeadsContent({
         <div className="shrink-0 border-y border-border/70 bg-gradient-to-r from-background via-primary/[0.025] to-background px-4 py-3 sm:px-5">
           <div>
             <h2 className="text-sm font-semibold tracking-tight">
-              {isExistingView ? "Existing lead records" : "Lead records"}
+              {isAssignedScope
+                ? "Assigned lead records"
+                : isExistingView
+                  ? "Existing lead records"
+                  : "Lead records"}
             </h2>
           </div>
         </div>
@@ -788,6 +859,7 @@ async function LeadsContent({
                 <th className="sticky top-0 z-30 min-w-[6.25rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Priority</th>
                 <th className="sticky top-0 z-30 min-w-[6.875rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Category</th>
                 <th className="sticky top-0 z-30 min-w-[13rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Assigned owner</th>
+                <th className="sticky top-0 z-30 min-w-[10rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Assigned by</th>
                 <th className="sticky top-0 z-30 min-w-[10.625rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Assignment query</th>
                 <th className="sticky top-0 z-30 min-w-[10.625rem] bg-muted/95 px-3 py-3 font-semibold backdrop-blur-sm">Next follow-up</th>
                 <th className="sticky right-0 top-0 z-40 w-[5.5rem] min-w-[5.5rem] border-l bg-muted/95 px-1 py-3 text-right font-semibold backdrop-blur-sm sm:w-32 sm:min-w-32 sm:px-3">Actions</th>
@@ -894,6 +966,20 @@ async function LeadsContent({
                         </span>
                       )}
                     </td>
+                    <td className="px-3 py-3 text-sm">
+                      {assignedByMap.get(lead.id)?.assignedByName ? (
+                        <>
+                          <span className="font-medium">{assignedByMap.get(lead.id)?.assignedByName}</span>
+                          {assignedByMap.get(lead.id)?.assignedAt && (
+                            <p className="mt-1 text-[0.6875rem] text-muted-foreground">
+                              {formatDate(assignedByMap.get(lead.id)!.assignedAt)}
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Not recorded</span>
+                      )}
+                    </td>
                     <td className="px-3 py-3">
                       {assignmentQuery ? (
                         <>
@@ -962,7 +1048,7 @@ async function LeadsContent({
               })}
               {leadRows.length === 0 && (
                 <tr>
-                  <td colSpan={13 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
+                  <td colSpan={14 + (canSelectLeads ? 1 : 0)} className="px-5 py-16 text-center">
                     <p className="font-medium">No leads found</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {isExistingView

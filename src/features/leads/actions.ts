@@ -722,6 +722,7 @@ export async function assignLeadAction(formData: FormData) {
 
   revalidatePath("/leads");
   revalidatePath(`/leads/${updatedLead.id}`);
+  revalidatePath("/dashboard");
 }
 
 export async function updateLeadCategoryAction(formData: FormData) {
